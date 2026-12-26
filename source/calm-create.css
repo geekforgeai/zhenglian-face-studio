@@ -1,0 +1,308 @@
+/* Creation tools share the same header, segmented controls and sliders.
+   Canvas bounds in the editor must stay square for direct sculpting. */
+.editPane,.copy-shell{
+  --cc-soft:#efeeed;
+  --cc-muted:#706e74;
+  --cc-selected:0 1px 4px #23192516,0 0 0 1px #23192504;
+  --cc-head:clamp(52px,7.7dvh,70px);
+  --cc-gap:clamp(8px,1.6dvh,18px);
+  --cc-act:clamp(46px,6dvh,54px);
+  --cc-track:#dedcdf;
+  --cc-foot:calc(clamp(10px,2dvh,22px) + env(safe-area-inset-bottom));
+  --cc-tabs:clamp(44px,5.6dvh,48px);
+  --cc-row:clamp(44px,6.4dvh,60px);
+  padding-inline:clamp(12px,4.1vw,36px);
+  padding-bottom:var(--cc-foot);
+}
+.editPane .head,.copy-shell .copy-top{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;height:var(--cc-head);min-height:0;
+  border:0;margin:0;gap:4px;
+}
+.editPane .head b,.copy-shell .copy-top h2{
+  font:600 17px/1.2 var(--title);
+  letter-spacing:0;
+}
+.editPane .head .back,.copy-shell .copy-top .copy-back,.copy-shell .copy-top .copy-like{
+  position:relative;justify-content:center;
+  width:44px;min-width:44px;height:44px;min-height:44px;
+  border-radius:50%;background:var(--cc-soft);
+  font-size:0;gap:0;
+}
+.editPane .head .back svg{display:none}
+.editPane .head .back::before{
+  content:'';width:10px;height:10px;border:solid currentColor;
+  border-width:0 0 2px 2px;transform:translateX(2px) rotate(45deg);
+}
+.copy-shell .copy-like span,.editPane .actions [data-like] span{display:none}
+.copy-shell .copy-top button svg{width:21px;height:21px;stroke-width:1.9}
+.copy-shell .copy-like,.editPane .head .turn{justify-self:end}
+.copy-shell .copy-like[aria-pressed=true] svg,.editPane .actions .liked svg{fill:currentColor}
+.editPane .head .turn{
+  border:0;background:none;font-size:14px;color:var(--wine);
+  padding:0;min-width:44px;min-height:44px;gap:4px;
+}
+.editPane .imagebox{border-radius:24px;background:var(--cc-soft)}
+.editPane .imagebox #switchPerson,.editPane .imagebox .hold{
+  top:auto;bottom:12px;padding:0 14px;min-height:40px;
+  font-size:13px;font-weight:500;color:white;border-radius:28px;
+  background:rgb(25 21 25 / .60);border:1px solid #fff3;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.editPane #switchPerson{left:12px}
+.editPane #switchPerson svg{display:none}
+.editPane #switchPerson::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+.editPane .imagebox .hold{right:12px}
+.editPane .imagebox .hold.on{background:var(--wine)}
+.editPane .imagebox #sculptGuide{background:rgb(28 23 26 / .76);backdrop-filter:blur(14px)}
+.editPane .editor h2{display:none}
+.editPane .panelNav .panels,.copy-shell .copy-tabs{
+  gap:6px;padding:4px;
+  border-radius:15px;background:var(--cc-soft);
+}
+.editPane .panelNav .panels button,.copy-shell .copy-tabs button{
+  background:none;border-radius:11px;min-height:calc(var(--cc-tabs) - 8px);
+  color:var(--cc-muted);font-size:14px;gap:3px;
+}
+.editPane .panelNav .panels button.active,.copy-shell .copy-tabs button[aria-pressed=true]{
+  color:var(--ink);font-weight:600;background:#fff;box-shadow:var(--cc-selected);
+}
+.editPane .panelNav .panels button[data-panel="-1"] span{display:none}
+.editPane .panelNav .panels button[data-panel="-1"]{color:var(--wine)}
+.editPane .panelNav{height:var(--cc-tabs);grid-template-columns:minmax(0,1fr) 56px}
+.editPane .panelNav.expanded .panels{
+  background:var(--paper);padding:10px;
+  box-shadow:0 8px 28px #26182022;border:1px solid #2720260d;
+}
+.editPane .panelNav.expanded .panels button.active{color:var(--wine);background:#f8ebef;box-shadow:none}
+.editPane .panelToggle{font-weight:500}
+.editPane .panelCaption{color:var(--cc-muted)}
+.editPane .sliders{
+  margin-top:var(--cc-gap);min-height:calc(3 * var(--cc-row));
+}
+.editPane .sliders .fineRow,.copy-shell:not([data-copy-level="入门"]) .copy-row{
+  grid-template-columns:62px 42px minmax(0,1fr) 42px 38px;
+  min-height:var(--cc-row);
+}
+.editPane .fineRow span,.copy-shell .copy-row .copy-feature{font-size:14px}
+.editPane .sliders output,.copy-shell .copy-row .copy-value{
+  font:500 14px/1 var(--title);font-variant-numeric:tabular-nums;
+  min-width:0;color:var(--wine);
+}
+.editPane .fineRow [data-tick]{color:var(--ink)}
+.editPane .fineRow [data-tick]::before,.copy-shell .copy-row button svg{
+  background:var(--cc-soft);color:var(--ink);width:28px;height:28px;
+}
+.editPane .fineRow [data-tick]:active::before,.copy-shell .copy-row button:active svg{background:#e4dde0}
+.editPane .fineRow input,.copy-shell .copy-row input{
+  height:44px;
+  background:
+    linear-gradient(#a49da2,#a49da2) center/1px 9px no-repeat,
+    linear-gradient(to right,var(--cc-track) var(--copy-lower),var(--wine) var(--copy-lower) var(--copy-upper),var(--cc-track) var(--copy-upper)) center/calc(100% - 18px) 4px no-repeat;
+}
+.editPane .fineRow input::-webkit-slider-thumb,.copy-shell .copy-row input::-webkit-slider-thumb{
+  width:24px;height:24px;border:3px solid #fff;
+  border-radius:50%;background:var(--wine);
+  box-shadow:0 1px 4px #300b1830,0 3px 7px #300b1812;
+}
+.copy-shell .copy-row.copy-aligned input::-webkit-slider-thumb{background:#b68135}
+.editPane #editNote{
+  font-size:13px;line-height:1.4;
+  margin:var(--cc-gap) auto;color:var(--cc-muted);
+}
+.editPane .actions{margin:0;gap:10px}
+.editPane .actions #revert,.editPane .actions [data-like],.editPane .actions #reset{
+  position:static;flex:none;min-width:var(--cc-act);min-height:var(--cc-act);
+  border:none;background:var(--cc-soft);border-radius:32px;color:var(--ink);
+}
+.editPane .actions #reset{padding:0 16px;font-size:14px}
+.editPane .actions [data-like].liked{color:var(--wine)}
+.editPane .actions [data-action=done],.copy-shell .copy-actions .copy-main{
+  min-height:var(--cc-act);background:var(--wine);padding-inline:12px;
+  font-size:16px;font-weight:600;color:#fff;border-radius:40px;
+  box-shadow:0 4px 11px #530c2210,inset 0 1px 0 #fff2;
+}
+@media(min-width:701px){
+  .editPane .editbody{align-items:center;margin-top:clamp(12px,5dvh,64px)}
+  .editPane .panelNav{height:auto}
+  .editPane .panelNav .panels{display:flex;flex-wrap:wrap;gap:4px}
+  .editPane .panelNav .panels button{flex:auto;min-width:16%;padding:0 8px}
+}
+@media(max-width:700px){
+  .editPane .imagebox{
+    max-width:min(100%,500px,max(214px,calc(100dvh - env(safe-area-inset-top) - var(--cc-head) - var(--cc-foot) - var(--cc-tabs) - 3 * var(--cc-row) - 4 * var(--cc-gap) - var(--cc-act) - 19px)));
+  }
+  .editPane .editor{max-width:500px;margin:var(--cc-gap) auto 0}
+  .editPane .panelNav .panels button{min-width:0;padding:0 2px}
+}
+
+.copy-shell{
+  --copy-head:var(--cc-head);--copy-foot:var(--cc-foot);
+  --copy-gap:var(--cc-gap);--copy-act:var(--cc-act);--copy-row:var(--cc-row);
+}
+.copy-shell .copy-title{display:flex;align-items:center;gap:7px}
+.copy-shell .copy-top .copy-tier{
+  position:relative;isolation:isolate;color:var(--wine);
+  width:auto;gap:2px;padding:0 8px;font-size:13px;font-weight:500;
+}
+.copy-shell .copy-tier::before{background:#f4e8ed;inset:7px 0}
+.copy-shell .copy-top .copy-tier svg{width:15px;height:15px}
+.copy-shell .copy-body{padding-top:0}
+.copy-shell .copy-shot{border-radius:21px}
+.copy-shell .copy-photos{gap:8px;aspect-ratio:1.25;max-height:76vw}
+.copy-shell .copy-photos.copy-split{aspect-ratio:1;max-height:94vw;border-radius:21px}
+.copy-shell .copy-split .copy-shot{border-radius:0}
+.copy-shell .copy-shot span{
+  background:rgb(21 17 21 / .62);color:white;box-shadow:none;font-weight:500;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.copy-shell .copy-goal .copy-meta{display:block;min-height:0;border:0}
+.copy-shell .copy-meta b{font:inherit}
+.copy-shell .copy-tools{
+  grid-template-columns:repeat(4,1fr);width:100%;gap:4px;
+  min-height:clamp(44px,6.5dvh,60px);
+}
+.copy-shell[data-copy-phase=result] .copy-tools{grid-template-columns:repeat(3,1fr)}
+.copy-shell .copy-tools button{font-size:13px;gap:5px;min-width:0}
+.copy-shell .copy-tools button+button::before{display:none}
+.copy-shell .copy-tools button[aria-pressed=true]{color:var(--wine)}
+.copy-shell .copy-tools button svg{width:18px;height:18px}
+.copy-shell .copy-tabs i:empty{display:none}
+.copy-shell .copy-tabs [data-mark=star] svg{fill:#a46a24}
+.copy-shell .copy-meter,.copy-shell .copy-blind{
+  height:clamp(30px,5.2dvh,48px);color:var(--cc-muted);font-size:13px;
+}
+.copy-shell .copy-count{margin:0;color:var(--cc-muted)}
+.copy-shell .copy-meter i{height:4px;background:var(--cc-track)}
+.copy-shell .copy-meter b{font:600 16px/1 var(--title);font-variant-numeric:tabular-nums}
+.copy-shell .copy-meter em{min-width:2em;font-size:12px}
+.copy-shell .copy-meter b::before{content:'本组 ';margin-right:3px;font-size:12px;font-weight:400;color:var(--cc-muted)}
+.copy-shell .copy-note,.copy-shell .copy-row small{color:var(--cc-muted)}
+.copy-shell .copy-note{min-height:clamp(34px,5.2dvh,48px);font-size:13px;padding-bottom:4px}
+.copy-shell .copy-row .copy-feature[aria-pressed=true]{text-decoration:none}
+.copy-shell .copy-suggest .copy-feature{text-decoration-color:var(--wine)}
+.copy-shell[data-copy-level="入门"] .copy-row{height:clamp(88px,12dvh,108px)}
+.copy-shell[data-copy-level="入门"] .copy-feature{font-size:16px;padding-left:5px}
+.copy-shell[data-copy-level="入门"] .copy-value{font-size:17px}
+.copy-shell .copy-actions .copy-light{
+  border:0;color:var(--wine);background:#f4e8ed;font-size:15px;font-weight:500;
+}
+.copy-shell .copy-levels{
+  inset:auto 0 0;min-height:100%;padding-top:4px;z-index:1;
+  background:var(--paper);
+}
+.copy-shell .copy-options button,.copy-shell .copy-review button,.copy-shell .copy-picker button{
+  border-color:#eae7e8;background:#fff;border-radius:14px;
+}
+.copy-shell .copy-options button[aria-pressed=true],.copy-shell .copy-review button[aria-pressed=true]{
+  background:var(--wine);color:#fff;border-color:var(--wine);
+}
+.copy-shell .copy-options button:disabled{background:var(--cc-soft);color:var(--cc-muted)}
+.copy-shell .copy-options>b{font-size:14px;font-weight:600;color:var(--ink)}
+.copy-shell .copy-options span,.copy-shell .copy-options small{font-family:inherit}
+.copy-shell .copy-reveal{border:none;padding-block:clamp(9px,2.2dvh,24px)}
+.copy-shell .copy-total span{font:650 clamp(42px,7.4dvh,70px)/1 var(--title);letter-spacing:-.04em}
+.copy-shell .copy-reveal h3{letter-spacing:0}
+.copy-shell .copy-flare{display:none}
+.copy-shell .copy-breakdown{gap:7px}
+.copy-shell .copy-breakdown b{font:600 20px/1.2 var(--title)}
+.copy-shell .copy-breakdown button{padding-inline:5px;border-radius:12px}
+.copy-shell .copy-breakdown i{height:3px;background:linear-gradient(to right,var(--wine) var(--copy-part),var(--cc-track) var(--copy-part))}
+.copy-shell .copy-breakdown .copy-weak{background:#f4e8ed}
+.copy-shell .copy-review span{display:none}
+.copy-shell .copy-review button{padding-inline:4px;color:var(--ink)}
+.copy-shell .copy-review small{color:var(--cc-muted)}
+.copy-shell .copy-review [aria-pressed=true] small{color:#fff}
+.copy-shell .copy-editor .copy-edit{margin-top:4px}
+@media(max-width:360px),(min-width:560px) and (max-width:779px) and (max-height:540px){
+  .editPane,.copy-shell{padding-inline:10px}
+  .editPane .sliders .fineRow,.copy-shell:not([data-copy-level="入门"]) .copy-row{
+    grid-template-columns:54px 34px minmax(0,1fr) 34px 32px;
+  }
+  .editPane .fineRow span,.editPane .sliders output,.copy-shell .copy-row .copy-feature,.copy-shell .copy-row .copy-value{font-size:13px}
+  .editPane .actions{gap:6px}
+  .editPane .actions #reset{padding:0 10px}
+  .editPane .actions [data-action=done],.copy-shell .copy-actions button{font-size:14px;padding-inline:6px}
+  .copy-shell .copy-title{gap:5px}
+  .copy-shell .copy-shot{border-radius:17px}
+  .copy-shell .copy-tools button{gap:4px;font-size:12px}
+  .copy-shell .copy-shot span{top:6px;left:6px;padding:4px 9px;font-size:11px}
+  .copy-shell .copy-split .copy-mine span{left:auto;right:6px}
+  .copy-shell .copy-meter,.copy-shell .copy-blind,.copy-shell .copy-note{font-size:12px}
+  .copy-shell .copy-review button{padding-inline:3px;font-size:12px}
+  .copy-shell .copy-levels button b{font-size:14px}
+}
+@media(max-height:650px){
+  .editPane,.copy-shell{--cc-act:44px;--cc-gap:8px;--cc-foot:calc(5px + env(safe-area-inset-bottom))}
+  .editPane #editNote{font-size:12px}
+  .copy-shell .copy-note{min-height:27px;font-size:12px}
+}
+
+/* Keep the portraits adjacent to the controls, even on a tall phone.
+   A short phone can use the full width without losing the chin. */
+@media(max-width:559px),(max-width:779px) and (min-height:541px){
+  .copy-shell .copy-body{
+    display:flex;flex-direction:column;justify-content:flex-start;
+  }
+  .copy-shell .copy-view{flex:0 1 100%;min-height:184px;max-height:calc(min(79vw,530px) + clamp(44px,6.5dvh,60px))}
+  .copy-shell .copy-view:has(.copy-split){max-height:calc(min(92vw,610px) + clamp(44px,6.5dvh,60px))}
+  .copy-shell .copy-view .copy-photos:not(.copy-split){
+    width:100%;max-height:100%;aspect-ratio:auto;
+  }
+  .copy-shell .copy-editor{flex:none}
+  .copy-shell .copy-controls{display:flex;flex-direction:column}
+  .copy-shell .copy-controls .copy-actions{margin-top:auto}
+  .copy-shell .copy-tools{flex:none}
+}
+@media(min-height:741px) and (max-width:559px){
+  .copy-shell .copy-view{margin:var(--cc-gap) auto 0;width:100%}
+  .copy-shell .copy-editor{padding-top:var(--cc-gap);flex:1 0 auto}
+  .copy-shell .copy-controls{height:100%}
+  .copy-shell .copy-reveal{padding-top:10px}
+  .copy-shell .copy-levels{padding-top:var(--cc-gap)}
+  .copy-shell[data-copy-level="入门"] .copy-row{height:clamp(116px,14.8dvh,145px)}
+  .copy-shell .copy-meter,.copy-shell .copy-blind{height:clamp(40px,6dvh,59px)}
+  .copy-shell .copy-note{min-height:clamp(43px,6dvh,59px)}
+  .editPane .editor{display:flex;flex-direction:column}
+  .editPane .editor .actions{margin-top:auto}
+  .editPane .editbody{display:flex;flex-direction:column;min-height:min(850px,calc(100dvh - var(--cc-head) - env(safe-area-inset-top) - var(--cc-foot)))}
+  .editPane .imagebox,.editPane .editor{width:100%}
+  .editPane .editbody .imagebox{flex:none;margin:0 auto}
+  .editPane .editor{flex:1}
+}
+.copy-shell .copy-review .copy-first-fix[aria-pressed=false]{background:#f4e8ed;border-color:#e8c8d4;color:var(--wine)}
+
+@media(max-height:660px){
+  .copy-shell[data-copy-level="入门"] .copy-row{height:99px}
+  .copy-shell .copy-picker{gap:4px}
+  .copy-shell .copy-picker button{font-size:12px;padding-inline:7px}
+}
+@media(min-width:560px) and (max-height:540px){
+  .editPane,.copy-shell{
+    --cc-head:46px;--cc-row:41px;--cc-tabs:40px;
+    --cc-gap:6px;--cc-act:42px;--cc-foot:calc(4px + env(safe-area-inset-bottom));
+  }
+  .editPane .editbody{display:grid;grid-template-columns:1fr minmax(280px,1fr);gap:12px;margin-top:0}
+  .editPane .editbody .imagebox{max-width:min(100%,calc(100dvh - 58px));margin:auto}
+  .editPane .editbody .editor{margin:auto;width:100%}
+  .editPane .sliders .fineRow,.copy-shell:not([data-copy-level="入门"]) .copy-row{
+    grid-template-columns:54px 34px minmax(0,1fr) 34px 32px;
+  }
+  .editPane .panelNav{--columns:3}
+  .editPane .panelNav.expanded .panels{inset:calc(100% + 3px) 0 auto;max-height:calc(100dvh - 118px)}
+  .editPane .fineRow span{font-size:13px}
+  .editPane .fineRow input,.editPane .fineRow [data-tick],.copy-shell .copy-row input,.copy-shell .copy-row button{height:41px;min-height:41px}
+  .copy-shell .copy-body{grid-template-rows:minmax(248px,1fr)}
+  .copy-shell .copy-view{max-height:min(510px,calc(100dvh - 54px))}
+  .copy-shell .copy-row{height:41px}
+  .copy-shell .copy-reveal{padding-block:4px}
+  .copy-shell .copy-breakdown{margin-bottom:4px}
+  .copy-shell .copy-review{padding-bottom:4px}
+  .copy-shell .copy-editor .copy-edit{min-height:36px;margin:0}
+}
+@media(min-width:701px) and (max-height:540px){
+  .editPane .panelNav .panels button{
+    flex:1 0 calc((100% + 4px)/7 - 4px);min-width:0;padding-inline:0;font-size:13px;
+  }
+  .editPane .editbody{padding:0;align-items:center}
+}

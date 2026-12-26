@@ -1,0 +1,205 @@
+/* Local photo studio. Keep the portrait and touch targets in the same coordinate system. */
+#selfie,dialog[id^=my]{
+  --photo-soft:#eeedeb;--photo-faint:#f3e8ec;--photo-glass:#211c2387;
+  --photo-segment:0 1px 3px #13121813,0 0 0 .5px #14101808;
+  --pale:var(--photo-faint);--grape:var(--wine);font-variant-numeric:tabular-nums;
+}
+#selfie header{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;min-height:44px;flex:none}
+#selfie #myHeading{font:600 17px/1.3 var(--title);letter-spacing:0;text-align:center;margin:0}
+#selfie #myHome{width:44px;height:44px;border-radius:50%;background:var(--photo-soft);justify-self:start}
+#selfie #myHome svg{stroke-width:2}
+#selfie #myReplace{justify-self:end;font-size:15px;padding:0 4px;font-weight:500;background:none}
+#selfie #myTools{justify-self:end;gap:0}
+#selfie #myTools button{width:40px;height:44px;background:none}
+#selfie[data-screen=edit] header{grid-template-columns:auto 1fr auto}
+#selfie[data-screen=edit] #myHeading{text-align:left;margin-left:4px}
+#selfie #myWait{background:none;max-width:100%;padding:16px}
+#selfie #myWait p,#myPanel p,#myExport span,dialog#myDialog p{color:var(--muted);line-height:1.5}
+#selfie #myFrame{border-radius:23px;box-shadow:none;container-type:inline-size}
+#selfie #myPanel{border:none;background:none;padding:0;box-shadow:none;min-width:0}
+#selfie .primary,dialog[id^=my] .primary{border-radius:99px;background:var(--wine);box-shadow:none;color:#fff;font-weight:600;font-size:16px}
+#myPanel .myRow strong{font-size:16px;font-weight:600}
+#myPanel .myRow button:not(.primary),#myDialog .myRow #myNo{background:none;color:var(--wine);font-size:14px;padding:0 6px}
+#selfie button:enabled:active:not([data-pin]),dialog[id^=my] button:enabled:active{opacity:.68}
+
+/* Labels stay clear of the eyes. */
+#myFrame :is(#myZoom,#myCompare,#myCaption,#myRating,#myDragHint){
+  background:var(--photo-glass);color:white;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:0;border-radius:40px;padding:0 12px;line-height:1.2;font-size:13px;min-height:36px;display:flex;align-items:center;font-weight:500;
+}
+#myFrame :is(#myZoom,#myCompare,#myRating){min-height:38px}
+#myFrame #myDragHint{top:auto;bottom:16%;max-width:93%;width:max-content;white-space:normal;text-align:center;padding-block:6px}
+#myFrame #ratingChange{color:#ffecf2}
+#myFrame #myPins button::after{background:var(--wine);width:10px;height:10px;box-shadow:0 1px 6px #16051048}
+#myFrame #myPins button:is(:hover,:active,:focus-visible)::after{box-shadow:0 0 0 6px #ffffff63}
+@container (max-width:265px){
+  #myFrame :is(#myRating,#myZoom,#myCompare,#myCaption){padding:0 8px;font-size:12px;min-height:33px;gap:4px}
+  #myFrame #ratingLabel{position:absolute;width:1px;height:1px;clip-path:inset(100%)}
+}
+@container (max-width:207px){
+  #myFrame #myZoom{bottom:7px;top:auto;left:6px}
+  #myFrame #myZoom:before{display:none}
+  #myFrame #myRating{top:6px;right:6px}
+}
+
+/* Calibration. Two primary paths and four lighter shortcuts. */
+#myCheck{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}
+#myCheck>.myRow,#myCheck>p,#myCheck>#photoChoices{grid-column:1/-1}
+#myCheck>.myRow{gap:4px}
+#myCheck :is(.myPair,.myOthers){display:contents}
+#myPanel #myCheck .myRow button{padding:0 4px;min-height:38px;font-size:13px}
+#myCheck #myCalibInfo{margin:0;font-size:13px}
+#myCheck #myCalibInfo.error{color:#b12b39}
+#myPanel #myCheck .myStart{
+  margin:clamp(12px,3dvh,26px) 0;width:100%;padding:6px 0;gap:7px;flex-direction:column;
+  font-size:14px;font-weight:500;background:none!important;color:var(--ink)!important;box-shadow:none!important;
+}
+#myPanel #myCheck .myStart svg:first-child{display:block;width:23px;height:23px;color:var(--wine)}
+#myPanel #photoChoices{order:1;grid-template-columns:1fr 1.35fr;gap:10px}
+#myPanel #photoChoices button{border-radius:99px;gap:5px;min-height:50px}
+#myPanel #photoChoices #mySmart{background:var(--photo-faint);color:var(--wine);box-shadow:none}
+#myPanel #photoChoices #myRemake{background:var(--wine);box-shadow:none;color:#fff}
+#myPanel #photoChoices svg{color:inherit;width:18px}
+#myPanel #photoChoices button span{font-weight:600}
+
+/* Editing and recall. */
+#myPanel #myEditHeader{gap:6px;justify-content:flex-start}
+#myPanel #myEditHeader :is(#myRemakeEdit,#myOptimize,#myAuto){
+  background:none;color:var(--wine);padding:0 9px;margin:0;font-size:14px;min-height:38px;font-weight:500;box-shadow:none;
+}
+#myPanel #myEditHeader :is(#myRemakeEdit,#myOptimize,#myAuto).on{background:var(--photo-faint);font-weight:600}
+#myPanel #myEditHeader #myHelp{margin-left:auto;min-width:36px;min-height:38px;color:var(--muted);padding:0}
+#myPanel #myEditHeader #myHelp svg{width:21px;height:21px}
+#myPanel #myTask{font-weight:500;font-size:14px}
+#selfie #myPanel #myTabs{margin:8px auto 6px;width:100%}
+#myPanel #myAll{font-size:14px;min-width:50px;font-weight:500}
+#myPanel #myGroups,#myCasting #castingTabs{
+  background:var(--photo-soft);border-radius:14px;padding:3px;gap:2px;
+}
+#selfie #myPanel #myGroups{margin:0}
+#selfie #myPanel #myGroups button,#myCasting #castingTabs button{
+  color:var(--ink);border-radius:11px;min-height:35px;font-size:14px;font-weight:500;
+}
+#selfie #myGroups button.on,#myCasting #castingTabs button.on{
+  background:white;box-shadow:var(--photo-segment);font-weight:600;
+}
+#myGroups button.adjusted:not(.on)::after,#myCatalogue button.adjusted::after{background:var(--wine);width:4px;height:4px;top:5px}
+#myPanel #myLooks,#myPanel #myRanges{min-height:clamp(123px,17dvh,162px)}
+#myRanges label,.myPower label{font-size:14px;font-weight:500}
+#myPanel #myRanges button,#myPercent{background:none;color:var(--wine);min-height:38px;min-width:42px;font-size:14px;display:grid;place-items:center end}
+#myPanel #myRanges input{--track:linear-gradient(90deg,#deddda 0 var(--lo),var(--wine) var(--lo) var(--hi),#deddda var(--hi) 100%)}
+#myPanel #myLooks #myStrength{--track:linear-gradient(90deg,transparent calc(66.67% - 1px),#fff calc(66.67% - 1px) calc(66.67% + 1px),transparent calc(66.67% + 1px)),linear-gradient(90deg,var(--wine) min(var(--hi),66.67%),#be765a min(var(--hi),66.67%) var(--hi),#deddda var(--hi) 100%)}
+#myPanel input[type=range]::-webkit-slider-thumb{border:0;background:white;box-shadow:0 1px 5px #1b151c33,0 0 0 .5px #0001;width:21px;height:21px;margin-top:-8px}
+#myPanel input[type=range]::-moz-range-thumb{border:0;background:white;box-shadow:0 1px 5px #1b151c33,0 0 0 .5px #0001;width:21px;height:21px}
+#myPanel #myRanges .attention{background:var(--photo-faint);box-shadow:0 0 0 4px var(--photo-faint);color:var(--wine)}
+#myPanel #myStyles button{color:var(--ink);background:var(--photo-soft);border:0;box-shadow:none;border-radius:12px;font-size:14px}
+#myPanel #myStyles button.on{color:var(--wine);background:var(--photo-faint);box-shadow:inset 0 0 0 1px var(--wine)}
+#myPanel .myFoot{padding:0;border:0;margin-top:14px;gap:12px}
+#myPanel .myFoot button:not(.primary){min-width:24%;font-size:15px}
+#myPanel .myFoot button{height:50px}
+#myPanel #myScore{font-weight:650;letter-spacing:-1px;font-size:clamp(29px,4.6dvh,40px)}
+#myPanel #myGallery button{color:var(--muted);gap:6px}
+#myPanel #myGallery button.on{color:var(--wine);font-weight:600}
+#myPanel #myGallery button.on canvas{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--wine)}
+#myPanel #myReview button{background:var(--photo-soft);border:0;border-radius:14px}
+#myMemory{text-align:center}
+#myMemory .myRow{justify-content:center;gap:12px}
+#myMemory #myCount{background:var(--photo-faint);font-weight:600}
+#myMemory #myReady{max-width:360px;align-self:center}
+
+/* Brief sheets for import, selection, score and export. */
+dialog:is(#myIntro,#myReport,#myExport,#myCasting,#myPalette,#myDialog,#mySearch){color:var(--ink);background:var(--paper);border-radius:26px;box-shadow:0 22px 70px #12111622;overflow-y:auto;max-height:92dvh}
+dialog[id^=my]::backdrop{background:#13131a57;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+dialog[id^=my] h2,#myCasting #castingTitle,#myExportTitle{font:600 20px/1.3 var(--title);color:var(--ink);letter-spacing:0}
+dialog[id^=my] .myRow :is(#myExportClose,#castingClose,#ratingClose,#myDismiss),#myIntro #myCancel{
+  background:radial-gradient(circle closest-side,var(--photo-soft) 78%,transparent 80%);width:40px;min-height:40px;
+  color:var(--ink);font:22px/1 system-ui;padding:0;
+}
+#myIntro>svg{width:38px;height:38px}
+#myIntro h2{font-size:22px;margin-bottom:7px}
+#myIntro small{line-height:1.65;font-size:13px}
+#myIntro #mySelect{min-height:50px}
+#myDialog #myWarning{white-space:pre-line;font-size:14px}
+#myDialog .myRow #myNo{background:var(--photo-soft);color:var(--ink);border-radius:99px}
+#myPalette .myRow{position:sticky;top:-12px;background:var(--paper);z-index:1}
+#myCatalogue{grid-template-columns:1fr;gap:1px;background:#eae9e8;overflow:hidden;border-radius:16px}
+#myPalette #myCatalogue button{
+  background:white;border:0;border-radius:0;min-height:49px;display:grid;align-items:center;
+  grid-template-columns:3em auto 10px;justify-content:stretch;gap:8px;padding:5px 12px;font-weight:500;color:var(--ink);
+}
+#myPalette #myCatalogue button::before{content:"";grid-column:3;grid-row:1;height:7px;width:7px;border-top:1.5px solid;border-right:1.5px solid;transform:rotate(45deg);color:var(--muted)}
+#myPalette #myCatalogue button.adjusted::after{top:calc(50% - 2px);left:3.2em}
+#myPalette #myCatalogue button:focus-visible{outline-offset:-3px}
+#myPalette #myCatalogue button.on{color:var(--wine);background:var(--photo-faint)}
+#myCatalogue small{font-size:13px}
+#myReport #ratingHeadline{color:var(--muted);background:none;margin:8px 0;padding:6px 0 12px}
+#myReport #ratingHeadline strong,#myReport #ratingHeadline b{color:var(--wine)}
+#myReport #ratingRows>div>div,#mySearch #smartProgress{height:5px;background:var(--photo-soft)}
+#myReport #ratingRows i{background:var(--wine)}
+#mySearch #smartProgress::-webkit-progress-value{background:var(--wine)}
+#mySearch #smartProgress::-webkit-progress-bar{background:var(--photo-soft)}
+#mySearch .smartHead svg,#myCasting #castAutoProgress{color:var(--wine)}
+#mySearch #smartScores strong{font:600 32px/1.3 var(--title);font-variant-numeric:tabular-nums}
+#mySearch #smartCancel,#myCasting #castingBack{background:var(--photo-soft);color:var(--ink)}
+#myCasting #castAutoProgress span,#myCasting p,#myCasting #castFirst{color:var(--muted)}
+#myCasting #castAutoProgress svg{background:var(--photo-faint);color:var(--wine);box-shadow:none;animation-name:photoMatch}
+@keyframes photoMatch{to{transform:scale(.91);opacity:.66}}
+#myCasting #castingLooks button{background:none;color:var(--ink);font-weight:500}
+#myCasting #castingLooks canvas{border-radius:14px}
+#myCasting #castingLooks button:is(:hover,.on,:focus-visible){color:var(--wine);font-weight:600}
+#myCasting #castingLooks button.on:before{background:var(--wine)}
+#myCasting #castPager button{background:none;color:var(--wine)}
+#myCasting #castPager button:active{background:var(--photo-soft)}
+
+@media (max-width:800px),(max-aspect-ratio:4/5){
+  #selfie{padding:calc(env(safe-area-inset-top) + 10px) clamp(12px,4.2vw,20px) calc(env(safe-area-inset-bottom) + 14px);gap:12px}
+  #myWorkspace{justify-content:flex-start}
+  #selfie #myPanel{flex:1 0 auto;display:flex;align-items:stretch}
+  #myPanel>div{width:100%}
+  #myPanel :is(#myEnd,#myMemory,#myEdit){display:flex;flex-direction:column}
+  #myPanel #myMemory{justify-content:center}
+  #myPanel #myMemory p{margin-bottom:28px}
+  #myPanel #myEdit :is(#myLooks,#myRanges){flex:auto}
+  #myPanel #myEnd .myFoot{margin-top:auto;padding-top:12px}
+  #myPanel #myCheck{grid-template-rows:auto auto 1fr auto}
+}
+@media(max-width:370px),(max-height:690px){
+  #selfie{gap:6px}
+  #selfie #myPanel .myRow strong{font-size:14px}
+  #myPanel #myCheck .myRow button{font-size:12px;padding:0 3px}
+  #myPanel #myCheck .myStart{margin:9px 0;font-size:13px}
+  #myPanel #myEditHeader :is(#myRemakeEdit,#myOptimize,#myAuto){font-size:13px;padding-inline:6px}
+  #myPanel #myStyles button{font-size:13px}
+  #myPanel #myRanges,#myPanel #myLooks{min-height:108px}
+  #myPanel #myRanges button{min-height:34px}
+  #selfie #myPanel #myTabs{margin-block:4px}
+  #selfie #myPanel #myGroups button{min-height:32px;font-size:13px}
+  #myPanel .myFoot{margin-top:6px;gap:5px}
+  #myPanel .myFoot button,#myPanel .myFoot button:not(.primary){height:44px;padding-inline:6px;font-size:14px}
+  #myPanel #myGallery{max-width:234px;width:100%}
+  #myPanel #myGallery button{gap:3px}
+  #myCatalogue small{font-size:12px}
+}
+@media(max-height:525px) and (min-width:510px){
+  #selfie{padding:4px max(12px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:4px}
+  #myWorkspace{min-height:0}
+  #selfie #myHome,#selfie header{min-height:36px;height:36px}
+  #selfie #myHome{width:36px}
+  #selfie #myTools button,#selfie #myReplace{height:36px}
+  #myPanel #myEditHeader :is(#myRemakeEdit,#myOptimize,#myAuto,#myHelp){min-height:32px}
+  #myPanel #myEnd .myFoot{padding-top:4px}
+  #myPanel #myEnd #myGallery{max-width:168px;margin:3px auto}
+  #myPanel #myEnd #myReview{margin-top:3px}
+  #myPanel #myEnd .myRow button{min-height:32px}
+  #myPanel #myEnd #myFeedback{font-size:11px;margin:0 0 3px}
+  #myPanel #myEnd #myGallery button{font-size:11px}
+  #myPanel #myEnd #myReview button{font-size:12px;gap:1px;padding:3px}
+  #myPanel #myCheck .myStart{margin-block:6px}
+  #myPanel #photoChoices button{min-height:40px}
+  #myPanel #myEdit .myFoot button{height:36px}
+  #myPanel #myGroups button,#myCasting #castingTabs button{min-height:28px}
+  #myCasting #castPager:not([hidden]){margin-top:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  #myCasting #castAutoProgress svg,#myWait .myScanner::after{animation:none}
+}

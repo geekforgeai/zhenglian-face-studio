@@ -1,0 +1,159 @@
+/* Two-step final and compact rematches */
+.brand small{letter-spacing:.02em}
+.matchTitle{min-height:45px}
+.roundLine{min-height:42px;font-size:15px;margin:8px 0 15px}
+.genders button{min-height:39px}
+.roundLine .turn,.verdict .turn{min-height:42px}
+.roundLine .defender{display:flex;align-items:center;gap:7px;color:#89552f;font-weight:600}
+.defender svg{color:#b68743}
+.duo .roleName,.lockTag{display:inline-flex;align-items:center;font-size:12px;line-height:1.5;font-weight:600;padding:5px 11px;border-radius:22px;color:#7d3546;background:#efe0de;white-space:nowrap}
+.duo .roleName{position:absolute;top:13px;left:12px;background:#391b20b8;color:#fff6e1;backdrop-filter:blur(8px);border:1px solid #fffcf942}
+#runway[data-phase="reveal"] .matchTitle h1{color:var(--wine)}
+#runway[data-phase="reveal"] .roundLine{color:var(--wine)}
+.firstChoice::after{position:absolute;inset:0;content:"";border:3px solid #c69863;border-radius:inherit;box-shadow:inset 0 0 0 2px #fff9ed;pointer-events:none}
+.firstChoice .overlayInfo b::after{content:"初选";display:inline-block;font:500 12px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.03em;vertical-align:middle;background:#ffe7bf;color:#674225;border-radius:20px;margin-left:7px;padding:1px 7px}
+.confirmChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.confirmChoices button{padding-inline:4px;min-height:47px}
+.decisionNote{text-align:center;font-size:13px;letter-spacing:.03em;margin:13px auto;color:var(--muted)}
+#runway[data-phase="reveal"] .meter{margin:16px 0 0}
+#runway[data-phase="reveal"] .meter .now{background:var(--wine)}
+.recap{margin:0 0 15px;background:#f1e8e0;border:1px solid #eadad1;display:flex;align-items:center;padding:12px 17px;gap:12px;border-radius:16px;color:#755351}
+.recap b{display:block;color:var(--wine);font-size:15px;margin-bottom:1px}
+.recap span{font-size:14px;line-height:1.55}
+.recap canvas{width:48px;border-radius:50%;border:2px solid #fff9ef;box-shadow:0 1px 5px #77402924}
+.personal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.personal span{text-align:center;background:#f2e8e1;border-radius:14px;color:#745245;padding:14px 3px;font-size:13px}
+.personal b{font:italic 30px/1.25 Georgia;display:block;color:var(--wine)}
+.memories>div{display:grid;align-items:center;grid-template-columns:1fr 1.2fr 1.7fr 1.15fr;gap:3px;font-size:14px;min-height:51px;border-bottom:1px solid var(--line)}
+.memories small,.memories span{color:var(--muted)}
+.memories i{color:var(--rose);font-style:normal;font-size:13px;text-align:right}
+#duel{gap:8px;min-height:54px;padding:6px 18px;line-height:1.44;border-radius:16px}
+#duel small{font-size:11px;font-weight:400;display:block;color:#fae6da;text-align:center}
+#duel svg{width:18px}
+.reloadVote{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;padding-top:12px;color:var(--rose)}
+.retryPic{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:#fffef9;color:var(--wine);border-radius:30px;padding:0 16px}
+button.retryPic:active:not(:disabled){transform:translateX(-50%)}
+@media(prefers-reduced-motion:no-preference){
+  .duo.revealed article{animation:flipPortrait .45s cubic-bezier(.2,.68,.36,1) both}
+  .duo.revealed article:nth-child(2){animation-delay:.055s}
+  @keyframes flipPortrait{0%{opacity:.38;transform:perspective(900px) rotateY(58deg) scale(.96)}100%{transform:perspective(900px) rotateY(0) scale(1);opacity:1}}
+  #runway[data-phase="reveal"] .confirmChoices{animation:crownIn .35s ease-out both}
+}
+@media(max-width:880px){
+ .roundLine{font-size:14px;gap:6px;margin:3px 0 10px}
+ .roundLine .turn{min-height:42px;padding:0 3px;flex-shrink:0}
+ .roundFoot button{min-height:44px}
+ .duo .roleName{top:10px;left:9px;padding:4px 10px}
+ .confirmChoices{gap:10px;margin-top:11px}
+ .meter{margin-top:20px}
+ .winnerBanner{margin:16px auto 14px}
+ .recap{padding:10px 12px;margin-bottom:12px;gap:10px}
+ .recap canvas{width:42px}.recap span{font-size:13px}.recap b{font-size:14px}
+}
+@media(max-width:430px){
+ .roundLine{font-size:13px}.genders button{min-height:37px}
+ .firstChoice .overlayInfo b::after{font-size:11px}
+ .personal span{font-size:12px}.shortlist span{white-space:normal;line-height:1.5}
+ .memories>div{font-size:13px}.memories i{font-size:12px}
+ #duel{padding-inline:12px;gap:4px;font-size:14px}
+ .confirmChoices button{min-height:44px;font-size:14px}
+ .entry small{font-size:11.5px}
+ .winnerBanner{grid-template-columns:1.45fr 1fr}
+}
+@media(max-width:365px){
+ .roundLine{font-size:12px}.roundLine .turn{font-size:12px;gap:3px}.lockTag{padding:4px 8px;font-size:11px}
+ .genders button{min-width:43px}
+ #duel svg{display:none}#duel{font-size:13px;min-height:50px}
+ .memories>div{font-size:12px}.memories span{font-size:11px}.firstChoice .overlayInfo b::after{margin-left:4px;padding:0 4px}
+ .entry small{font-size:10.5px}.confirmChoices button{font-size:13px}
+ .recap span{font-size:12px}.recap canvas{width:35px}.recap{padding:8px}
+ .personal span{font-size:11px}
+}
+/* The camera slate stays within the portrait so small screens don't jump. */
+#runway .ballot:disabled{opacity:.83}
+#runway .ballot:disabled canvas{filter:brightness(.88)}
+#runway .ballot canvas[data-alternate]{
+ position:absolute;right:6%;bottom:5%;width:29%;border:2px solid #ffeedc;
+ border-radius:50%;box-shadow:0 2px 10px #210d144d;mask:none;-webkit-mask:none
+}
+#runway[data-phase="reveal"] .ballot:has([data-alternate]) .overlayInfo b::after{display:none}
+#runway[data-phase="reveal"] .ballot:has([data-alternate]) .overlayInfo b{max-width:66%}
+#runway .duo article.firstChoice:has([data-alternate]) .roleName{background:#ffe3b9;color:#552f23}
+#runway .duo article.firstChoice:has([data-alternate]) .roleName::after{content:" · 初选"}
+#runway .winnerBanner{
+ --gold:#f4d292;isolation:isolate;position:relative;display:grid;grid-template-columns:60% 40%;
+ overflow:hidden;border-radius:21px;gap:0;background:radial-gradient(ellipse at 84% 44%,#593038 0%,#311b24 39%,#1d1219 77%);
+ box-shadow:0 10px 22px #38182022;animation:none;color:#fff8ec;margin:16px auto
+}
+.winnerBanner::after{content:"";position:absolute;inset:7px;border:1px solid #f5d8b467;pointer-events:none;border-radius:16px}
+.winnerBanner .crownPhoto,.winnerBanner .crownPhoto .photo{border-radius:0;box-shadow:none}
+.winnerBanner .crownPhoto .photo{mask-image:linear-gradient(90deg,#000 81%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 81%,transparent)}
+.winnerBanner .like{right:auto;left:11px;top:11px}.winnerBanner .like:before{background:#fff9f1e0}
+.winnerBanner .verdict{padding:15px 12px 15px 0;gap:6px}
+.winnerBanner .verdict>svg{color:var(--gold);width:36px;height:36px}
+.winnerBanner .verdict h2{font-size:clamp(25px,4vw,46px);letter-spacing:.08em}
+.winnerBanner .verdict small,.winnerBanner .verdict span{color:var(--gold);font-size:14px}
+.winnerBanner .verdict .issue{font:italic 12px Georgia;letter-spacing:.12em;margin-bottom:10px}
+.winnerBanner .verdict .turn{margin:9px 0 0;background:#ffffff0d;border-color:#e2c29584;color:#fff3e4}
+.recap{background:none;border:0;padding:0;margin:12px 0 14px}
+.recap canvas{width:53px;flex-shrink:0}
+.recap span{line-height:1.6}
+.recap b{font-size:16px}
+.nextFour,.revengeBtn{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;
+  padding:11px 20px;border-radius:16px;min-height:64px;gap:12px;font-size:16px}
+.nextFour small,.revengeBtn small{display:block;font-size:13px;line-height:1.35;font-weight:400;color:#ffe5dd;margin-top:4px}
+.nextFour>span:nth-child(2){flex:1}
+.onDeck{display:flex;align-items:center;padding-right:4px}
+.onDeck canvas{width:42px;border-radius:50%;border:2px solid var(--wine)}
+.onDeck canvas+canvas{margin-left:-11px}
+.revengeBtn{background:linear-gradient(102deg,#f6e1c5,#fbede0);min-height:50px;border:1px solid #e5c69e;color:#712f22;margin:0 0 9px;font-weight:600}
+.revengeBtn small{color:#744c32;margin:0 0 0 auto}
+.revengeBtn svg,.nextFour svg{width:16px}
+#runway[data-phase="winner"] .roundFoot{margin-top:5px}
+#runway[data-phase="winner"] h1,.rematch h1{color:var(--wine)}
+#runway.rematch[data-phase="front"] h1{font-size:clamp(23px,6.8vw,43px)}
+@media(prefers-reduced-motion:no-preference){
+ #runway .developing{visibility:hidden}
+ .duo.revealed article{animation:arrive .22s ease-out both}
+ .duo.revealed article:nth-child(2){animation-delay:0s}
+ #runway[data-phase="reveal"] .duo.revealed article{animation:openMatte .45s cubic-bezier(.16,.8,.24,1) both}
+ #runway[data-phase="reveal"] .duo.revealed article:nth-child(2){animation-delay:.04s}
+ .winnerBanner.revealed{animation:openMatte .55s cubic-bezier(.21,.79,.22,1) both!important}
+ .winnerBanner.revealed .crownPhoto canvas{animation:focusLens 1.05s cubic-bezier(.2,.78,.27,1) both}
+ .winnerBanner.revealed .verdict{animation:crownIn .48s .22s both}
+ .winnerBanner.revealed::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+   background:linear-gradient(105deg,transparent 34%,#ffe1af45 48%,#fff9dc59 51%,transparent 65%);animation:glint .88s .18s both}
+ .winnerBanner.revealed+.recap{animation:crownIn .42s .3s both}
+ @keyframes openMatte{from{clip-path:inset(47% 0 47% 0);filter:brightness(.72)}to{clip-path:inset(0);filter:brightness(1)}}
+ @keyframes focusLens{from{transform:scale(1.105)}to{transform:none}}
+ @keyframes arrive{from{transform:translateY(4px);opacity:.65}to{transform:none;opacity:1}}
+ @keyframes glint{from{transform:translateX(-92%)}to{transform:translateX(92%)}}
+}
+@media(max-width:880px){
+ .winnerBanner .verdict{gap:3px;padding:12px 10px 12px 0}
+ .winnerBanner .verdict>svg{width:28px;height:28px}
+ .winnerBanner .verdict .issue{font-size:10px;letter-spacing:.09em;margin-bottom:4px}
+ .winnerBanner .verdict small,.winnerBanner .verdict span{font-size:13px}
+ .winnerBanner .verdict .turn{padding:0 12px;margin-top:6px;min-height:37px}
+ .recap b{font-size:15px}.recap canvas{width:43px}
+ .nextFour,.revengeBtn{padding:9px 14px;font-size:15px;gap:8px;border-radius:14px}
+ .nextFour small,.revengeBtn small{font-size:12px}
+ .onDeck canvas{width:36px}.onDeck canvas+canvas{margin-left:-10px}
+}
+@media(max-width:389px){
+ .nextFour,.revengeBtn{padding:9px 10px;gap:5px;font-size:14px}
+ .nextFour small,.revengeBtn small{font-size:11px}.onDeck canvas{width:30px}
+ .onDeck canvas+canvas{margin-left:-9px}
+ .winnerBanner .verdict .issue{display:none}
+ .winnerBanner .verdict .turn{min-height:36px;font-size:12px}
+ .winnerBanner .verdict>svg{width:23px;height:23px}
+ .winnerBanner .like{left:6px;top:6px}
+ .winnerBanner .verdict h2{font-size:23px}
+ .recap b{font-size:14px}
+}
+@media(max-width:350px){
+ .nextFour>svg,.revengeBtn>svg:last-child{display:none}
+ .onDeck canvas{width:27px}
+ .winnerBanner .verdict{gap:1px}.winnerBanner .verdict .turn{margin-top:3px}
+ .winnerBanner .verdict small,.winnerBanner .verdict span{font-size:12px}
+}

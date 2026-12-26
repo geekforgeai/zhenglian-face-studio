@@ -1,0 +1,38 @@
+# Local previews, generated releases and test output
+/dev.html
+/dist/
+/*.zip
+/*.html
+/tools/.scratch/
+/lab/
+/qa/
+playwright-report/
+test-results/
+
+# Historical tests and optional shortlist generator need private workbench files.
+# The maintained, portable regression suite lives in tools/.
+/source/verify*.py
+/source/matchups.py
+
+# Python and editor state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local credentials, recordings and uploads
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.har
+/uploads/
+/screenshots/

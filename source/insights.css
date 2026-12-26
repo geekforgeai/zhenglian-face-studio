@@ -1,0 +1,175 @@
+#insightNav{display:grid;grid-template-columns:1.07fr 1fr;align-items:center;background:linear-gradient(109deg,#48212d,#722f42);border-radius:17px;padding:11px 0;color:#fff7e9;margin:4px 0 20px;box-shadow:0 4px 12px #43192713}
+#insightNav button{padding:0 9%;gap:8px;min-height:43px;font-size:15px;font-weight:600}
+#insightNav button+button{border-left:1px solid #fbe5ce42}
+#insightNav span{text-align:left;display:grid;gap:4px}
+#insightNav small{font-size:11.5px;font-weight:400;color:#f1d5c1}
+#insightNav svg:last-child{margin-left:auto;width:15px;color:#efd3b7}
+#insightNav svg:first-child{width:25px;height:32px;color:#f5d6a8}
+#insightNav .dateSeal{border:1px solid #f3d6aa;border-radius:6px;border-top-width:5px;width:26px;height:28px;color:#ffdfb7;text-align:center;align-items:center;font:italic bold 15px Georgia}
+.nextGame,.fastKeep,.focusLink{grid-column:1/-1;width:100%}
+.nextGame{margin-top:12px}
+#runway[data-phase="unmask"] .ballot:has([data-alternate]) .overlayInfo b::after{display:none}
+#runway[data-phase="unmask"] .ballot:has([data-alternate]) .overlayInfo{padding-right:35%}
+#runway[data-phase="unmask"] .ballot:has([data-alternate]) .overlayInfo span{font-size:11px;letter-spacing:0}
+.blindSteps .miss{background:#bf9383}
+.blindSteps .start{background:#bc9159}
+.crownName{position:absolute;inset:auto 0 0;padding:17% 0 5%;display:flex;align-items:center;justify-content:center;color:#fff8e9;gap:6px;font-size:14px;background:linear-gradient(transparent,#231419c9);pointer-events:none}
+.crownName svg{color:#ffdda0}
+#runway.blind .winnerBanner{margin-bottom:5px}
+#runway.blind .verdict h2{font:italic 60px/1 Georgia;letter-spacing:0}
+#runway.blind .verdict h2 i{font-size:.48em}
+#runway.blind .verdict span{letter-spacing:0;font-size:13px}
+.blindStats button,.textBtn,.focusLink{color:var(--wine);font-size:14px;font-weight:600}
+.blindStats svg,.textBtn svg,.focusLink svg,.partRow svg{width:15px}
+.blindStats{min-height:42px}
+.blind .recents{margin-top:0}
+.assessment{max-width:620px}
+.assessment .head>span{color:var(--wine);min-width:64px;text-align:right;font:italic 16px Georgia}
+.assessment h2,.assessment h3,.assessment p{margin:0}
+.assessment h3{font:700 19px/1.5 var(--title);letter-spacing:.04em}
+.assessment p{font-size:13px;line-height:1.7;color:#795f59;margin:6px 0}
+.assessment .subtext{margin:13px auto}
+.assessment h2{font:700 clamp(23px,5.9vw,30px)/1.4 var(--title);margin-top:6px}
+.examTitle{text-align:center;margin:22px 0 13px}
+.examTitle small{color:var(--wine);font-size:13px;letter-spacing:.12em}
+.examTitle p{font-size:14px}
+.examSteps{display:flex;gap:6px;margin:15px 0 22px}
+.examSteps i{flex:1;height:4px;border-radius:4px;background:#e9dfd7}
+.examSteps .active{background:#c28c51}
+.examSteps .wrong{background:repeating-linear-gradient(125deg,#a37c72 0 4px,transparent 4px 6px)}
+.examSteps .ok{background:#80364a}
+.learnPhoto{position:relative;max-width:min(45dvh,420px);margin:auto}
+.learnPhoto canvas{border-radius:23px;box-shadow:0 8px 22px #38121a22}
+.learnPhoto canvas+canvas{position:absolute;width:30%;bottom:3%;right:3%;border-radius:50%;border:3px solid #fff6eb}
+.examNext{width:100%;min-height:50px;font-size:16px;margin-top:22px}
+.examPair{margin:24px auto 20px;gap:10px}
+.reviewPhoto{border-radius:17px;text-align:center;overflow:hidden;border:2px solid #e9dfd7;background:#f6ede5;padding-bottom:12px}
+.reviewPhoto.answer{border-color:var(--wine);background:#682738;color:#fff7ee}
+.reviewPhoto .detailStrip{aspect-ratio:2;object-fit:fill;border-block:3px solid var(--paper);margin-bottom:10px}
+.reviewPhoto b{display:block;font:700 17px/1.5 var(--title)}
+.reviewPhoto small{font-size:13px}
+.examHero{background:radial-gradient(ellipse at 75% 0,#813d51,transparent 70%),#42202e;border-radius:18px;color:#fffbef;padding:20px;text-align:center}
+.examHero small{display:flex;justify-content:center;gap:5px;align-items:center;font-size:13px;color:#f6d6aa}
+.examHero small svg{width:15px}
+.examHero .examSteps{margin:15px 0 0}
+.examHero .examSteps .ok{background:#f9d296}
+.examHero p{color:#ffe2cc;margin:12px 0 0}
+.numbers,.week,.examLine,.resultRow,.partRow{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.numbers{margin:15px 0 0}
+.numbers span{flex:1;font-size:12px;color:#f9dcc8}
+.numbers b{display:block;font:italic clamp(22px,6vw,30px)/1.45 Georgia;color:#fff9ea}
+.examRows{margin:12px auto 19px}
+.examLine{padding:9px 3px;gap:13px;border-bottom:1px solid var(--line);font-size:14px}
+.examLine canvas{width:50px;border-radius:50%}
+.examLine b{flex:1}
+.examLine span{color:var(--muted)}
+.examLine em{font-size:12px;font-style:normal;color:var(--wine);background:#f0dcdb;border-radius:20px;padding:4px 10px}
+.examLine em.ok{color:#486248;background:#e4ebde}
+.assessment section{margin-top:20px;padding:0 4px 13px;border-bottom:1px solid var(--line)}
+.resultRow{min-height:37px}
+.resultRow small,.partRow span{color:var(--muted)}
+.partRow{width:100%;color:var(--wine);font-size:13px}
+.partRow b{font-size:14px;color:var(--ink)}
+.partRow i{flex:1;height:6px;border-radius:5px;overflow:hidden;background:#eae0d7;margin-left:10px}
+.partRow u{display:block;background:#913e56;border-radius:inherit;height:100%}
+.partRow span{min-width:62px}
+.week{margin:7px 0 11px}
+.week span{flex:1;text-align:center;border-radius:10px;padding:7px 0;color:#84665b;font-size:12px;background:#efe8e1}
+.week b{display:block;font:italic 20px/1.4 Georgia}
+.week .complete{background:var(--wine);color:#fff2da}
+.assessment section .resultRow+p{margin-top:0}
+@media(prefers-reduced-motion:no-preference){
+ .examHero,.learnPhoto,.reviewPhoto{animation:arrive .3s both}
+}
+@media(max-width:880px){
+ #insightNav{padding:8px 0;margin-bottom:13px}
+ #runway.blind .verdict h2{font-size:46px}
+}
+@media(max-width:410px){
+ #insightNav button{padding:0 8%;font-size:14px}
+ #runway.blind .verdict span{font-size:12px}
+ .crownName{font-size:13px}
+ .assessment .head>span,.assessment .head button{min-width:50px}
+ .assessment .head b{font-size:17px}
+ .examHero{padding:17px 10px}
+}
+@media(max-width:350px){
+ #insightNav button{padding:0 6%;gap:5px}
+ #runway.blind .verdict h2{font-size:37px}
+ #runway.blind .verdict span{font-size:11px}
+ .assessment .head b{font-size:16px}
+ .assessment .head>span{font-size:14px}
+ .numbers b{font-size:20px}
+}
+@media(max-height:690px) and (max-width:500px){
+ .examTitle,.examSteps,.examPair{margin:10px 0}
+ .learnPhoto{max-width:42dvh}
+ .examNext{margin-top:14px;min-height:44px}
+ .examLine{padding:5px 0}
+ .examLine canvas{width:36px}
+ #insightNav{padding:5px 0;margin-bottom:8px}
+ .blindTip{margin-bottom:11px}
+}
+.recheck .duo{gap:9px}
+.recheck .duo>div{border:2px solid transparent;border-radius:13px;overflow:hidden;background:#f0e9e3}
+.recheck .duo>div.elected{border-color:#bc8748;background:#f9ead4}
+.recheck .duo canvas{aspect-ratio:2;object-fit:fill}
+.recheck .duo span{display:flex;gap:3px;justify-content:space-between;padding:6px 5px;font-size:12px;align-items:center}
+.recheck .duo small{color:var(--wine);font-size:11px}
+@media(max-width:360px){.recheck .duo span{font-size:11px}.recheck .duo small{font-size:10px}}
+.medals{display:flex;justify-content:center;gap:9px;margin:12px 0 3px}
+.medals span{display:flex;align-items:center;gap:4px;font-size:12px;color:#dec0bc;border:1px solid #f9dbba44;border-radius:24px;padding:4px 10px}
+.medals .lit{color:#592130;background:linear-gradient(115deg,#f1bf74,#fff2c8);border-color:#fff1d7}
+.medals svg{width:14px;height:14px}
+@media(max-width:380px){.medals span{padding-inline:6px;font-size:11px}}
+
+.examLine b span{display:block;font-size:12px;font-weight:400}
+.examLine button[data-like]{color:var(--wine)}
+.examLine .liked svg{fill:currentColor}
+.examLine .textBtn{gap:2px}
+.assessment section+.examHero{margin-top:22px}
+.examDrills{display:flex;align-items:center;gap:0 14px;flex-wrap:wrap;margin-top:6px}
+.examDrills span{font-size:13px;color:var(--muted)}
+.examDrills button{gap:1px}
+.medals{flex-wrap:wrap;gap:6px}
+.medals span{padding:5px 8px}
+@media(max-width:420px){
+  .examLine{gap:6px}.examLine b{line-height:1.35}
+  .medals{gap:4px}.medals span{padding-inline:6px;font-size:11px;gap:3px}
+}
+@media(max-width:360px){
+  .medals span{padding-inline:5px}.medals svg{display:none}
+  .examLine em{padding-inline:7px}.examLine .textBtn{font-size:13px}
+}
+
+.revengeIntro{position:relative;overflow:hidden;border-radius:21px;background:radial-gradient(ellipse at 87% 15%,#8e4858,transparent 68%),#47202e;color:#fff7ed;text-align:center;padding:17px 8px 14px;margin:4px auto 18px;box-shadow:inset 0 0 0 1px #78314212}
+.revengeIntro small,.revengeLink,.revengeResult,.practiceLinks{display:flex;align-items:center;justify-content:center;gap:7px}
+.revengeIntro small{color:#f7d6ae;font-size:13px;font-weight:600;letter-spacing:.08em}
+.revengeIntro svg,.revengeLink svg{width:16px;height:16px}
+.revengeIntro h2{margin:6px 0 3px}
+.assessment .revengeIntro p{color:#f9e4db;margin:0}
+.revengeIntro.reclaimed{background:linear-gradient(120deg,#633142,#87394c 58%,#9a5b38)}
+.revengeResult{font-size:14px;color:var(--wine);background:#f3e9e1;border-radius:16px;padding:10px;flex-wrap:wrap}
+.revengeResult b{display:inline-flex}.revengeResult svg{width:15px}
+.revengeLink{margin-top:8px;min-height:44px;width:100%;background:#f4eae3;color:var(--wine);border-radius:12px}
+.practiceLinks{flex-wrap:wrap;gap:0 18px;margin-top:3px}
+.practiceLinks .focusLink{width:auto;margin:0}
+.assessment[data-revenge] .examNext{margin-top:14px}
+.assessment[data-revenge] .focusLink{margin-top:1px}
+.assessment[data-revenge] .examPair{margin:12px auto 14px}
+.assessment[data-revenge] .learnPhoto{max-width:min(44dvh,410px)}
+.assessment[data-revenge] .subtext{margin-top:2px}
+@media(max-height:670px){
+ .revengeIntro{padding-block:10px;margin-bottom:10px}
+ .revengeIntro h2{font-size:21px;margin:3px 0}
+ .assessment[data-revenge] .examNext{margin-top:10px;min-height:43px}
+ .assessment[data-revenge] .learnPhoto{max-width:min(39dvh,360px)}
+ .assessment[data-revenge] .examPair{max-width:min(55dvh,100%)}
+ .revengeResult{padding:6px;font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .revengeIntro.reclaimed:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff1b84a,transparent 70%);animation:revengeGleam 1s ease-out both}
+ @keyframes revengeGleam{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+}
+
+.revengeIntro [data-exam=reload]{background:#fff8ef;color:var(--wine);padding-inline:16px}

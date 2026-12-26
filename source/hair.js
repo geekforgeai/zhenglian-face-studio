@@ -1,0 +1,154 @@
+// The atlas crop loses many hair tips. Choose the visible, movable locks
+// from both photographs, independently of gender, colour or portrait tags.
+// Columns: label, crown height, lateral fullness, rear fullness, root sweep.
+// Distances are expressed in the renderer's model units before slider gain.
+const cutProfiles = {
+  none:  ['光头',       0,  0,  0,  0],
+  buzz:  ['短寸',       8,  7,  7,  0],
+  crop:  ['利落短发',  17, 13, 15,  0],
+  knot:  ['盘发',      23, 19, 24, 36],
+  tie:   ['马尾',      26, 20, 22, 39],
+  braid: ['编发',      24, 20, 23, 40],
+  pixie: ['精灵短发',  29, 25, 27, 46],
+  bob:   ['齐颌短发',  30, 33, 34, 45],
+  flow:  ['中长发',    32, 34, 35, 47],
+  long:  ['长直发',    28, 30, 30, 49],
+  wave:  ['短卷发',    34, 29, 31, 38],
+  slick: ['梳背短发',  28, 19, 23, 41],
+  loose: ['长卷发',    35, 37, 36, 49],
+  short: ['层次短发',  30, 24, 28, 45]
+};
+const cutIndex = Object.create(null);
+for (const [kind,ids] of Object.entries({
+  none: 'M40',
+  buzz: 'F39 F97 M05 M26 M35 M50 M70 M73 M92 M96 M97 M119',
+  crop: 'M14 M20 M37 M44 M46 M58 M62 M68 M80 M83 M88 M99 M103 M108 M115',
+  knot: 'F01 F08 F14 F18 F30 F40 F57 F67 F72 F76 F84 F86 F90 F99 F103 F108 F115 F123 F128 F134 F141 F151 F154 M11 M24 M29 M77 M128 M150',
+  tie: 'F10 F13 F16 F22 F26 F32 F49 F55 F63 F71 F80 F87 F105 F113 F129 F145 M121',
+  braid: 'F19 F29 F31 F34 F42 F73 F82 F96 F101 F124 F126 F136 F147 M124',
+  pixie: 'F06 F20 F33 F46 F52 F61 F68 F74 F81 F88 F91 F104 F110 F138 F142 F143',
+  bob: 'F04 F07 F15 F27 F28 F35 F37 F43 F51 F54 F59 F64 F70 F78 F92 F95 F98 F107 F117 F120 F125 F131 F132 F135 F146 F148',
+  flow: 'F45 F111 F130 F140 M08 M17 M25 M31 M34 M38 M41 M45 M51 M52 M55 M64 M69 M74 M85 M91 M93 M98 M105 M109 M116 M127 M130 M131 M132 M133 M135 M141 M142 M144 M145 M148',
+  long: 'F11 F12 F21 F23 F36 F44 F47 F48 F50 F56 F58 F66 F77 F93 F106 F112 F114 F121 F122 F137 F139 F144 F149 F153 M30 M42 M82 M104 M125',
+  wave: 'M02 M04 M06 M10 M12 M22 M23 M27 M39 M48 M54 M59 M63 M67 M76 M79 M81 M87 M89 M94 M95 M117 M134 M140 M146 M149',
+  slick: 'M07 M09 M18 M19 M21 M28 M32 M36 M47 M53 M60 M65 M72 M78 M84 M86 M90 M100 M106 M110 M114 M118 M122 M123 M126 M129 M138 M139 M143 M147 M152 M154',
+  loose: 'F02 F03 F05 F09 F17 F24 F25 F38 F41 F53 F60 F62 F65 F69 F75 F79 F83 F85 F89 F94 F100 F102 F109 F116 F118 F119 F127 F133 F150 F152',
+  short: 'M01 M03 M13 M15 M16 M33 M43 M49 M56 M57 M61 M66 M71 M75 M101 M102 M107 M111 M112 M113 M120 M136 M137 M151 M153'
+})) {
+  for (const id of ids.split(' ')) cutIndex[id]=kind;
+}
+const bluntBangs = new Set('F33 F37 F120 F135 F139 M33 M137'.split(' '));
+const tiedRoots = new Set(('F10 F14 F18 F22 F26 F30 F32 F34 F49 F55 F63 F67 F71 F73 F76 F80 F82 '+
+  'F87 F90 F96 F99 F103 F105 F113 F115 F124 F128 F129 M11 M24 M29 M32 M77 M121 M128 M129 M150').split(' '));
+// A single plait drapes over a specific shoulder. Never apply a matching
+// stretch to the empty shoulder. Some are visible only in the profile.
+const plaitSide={F19:-1,F29:1,F42:-1,F101:1,F136:-1,F147:1};
+const rearPlaits=new Set(['F73','F82','F96','F124']);
+const hairKeys = ['hairLength','hairVolume','hairTop','hairPart','hairLine','hairBack'];
+function cutFor(face) {
+  return cutIndex[face?.id] || 'short';
+}
+function hairKind(face) {
+  return cutProfiles[cutFor(face)][0];
+}
+// The camera follows the same lock that the mesh moves. Coordinates are
+// normalised by the measured pupil-to-mouth distance on the atlas row.
+function hairFocus(face,side){
+  const kind=cutFor(face), plait=plaitSide[face?.id];
+  if(['pixie','short','wave'].includes(kind)){
+    return side?[-.67,-1.26,false]:[0,-.74,false];
+  }
+  const end=kind==='bob'?.99:kind==='flow'?.72:1.19;
+  return side?[-2.84,end-.54,false]:[(plait||1)*1.12,end,!plait];
+}
+function hairRules(face) {
+  const kind=cutFor(face), disabled={};
+  if(kind==='none')return Object.fromEntries(hairKeys.map(k=>[k,'光头无发束']));
+  if(kind==='buzz'||kind==='crop'){
+    disabled.hairPart='短发无分缝';
+    disabled.hairLength='无可见发尾';
+  }else if(bluntBangs.has(face?.id)){
+    disabled.hairPart='齐刘海无分缝';
+  }else if(tiedRoots.has(face?.id)){
+    disabled.hairPart='发根已束起';
+  }
+  if(kind==='knot')disabled.hairLength='盘发无发尾';
+  if(kind==='slick')disabled.hairLength='发尾已梳起';
+  return disabled;
+}
+// F37's blunt bob ends behind the ears. Its near-white tips against
+// the background are legible only in the side photograph.
+function hairSide(face,key) {
+  return key==='hairBack'||(key==='hairLength'&&(cutFor(face)==='tie'||face?.id==='F37'||rearPlaits.has(face?.id)));
+}
+
+// Add a sparse field at mesh construction, never during a pointer move.
+// The root moves only inside the frontal silhouette. Every other force has
+// its own anchor so a side part never drags the head, even in a mixed pose.
+function sculptHair(p,side,x,y,z,add,edge) {
+  const {kind,disabled,fringe,plait}=p.cut;
+  if(kind==='none')return;
+  const [,top,volume,back,part]=cutProfiles[kind];
+  const X=Math.abs(x),sign=x<0?-1:1;
+  const short=kind==='pixie'||kind==='short'||kind==='wave';
+  const cropped=kind==='buzz'||kind==='crop';
+  const length=kind==='bob'||kind==='flow'||kind==='long'||kind==='loose';
+  const tied=kind==='tie'||kind==='braid';
+  const inside=side?1:smooth((edge-4)/11);
+  // Pale bangs can match the studio backdrop (F37, M149). Within the
+  // forehead only, allow a geometric fallback for the lower fringe.
+  // The parting itself must always respect the photographic boundary.
+  const forehead=side?1:Math.max(inside,smooth((173-X)/72)*smooth((y+282)/71));
+  if(y < -86){
+    // Lift the crown vertically while anchoring the start of the forehead.
+    const crown=gauss((y+263)/96)*smooth((-y-121)/114);
+    if(crown)add('hairTop',0,-top*crown,0);
+    if(!side && !disabled.hairPart){
+      const roots=inside*smooth((164-X)/116)*smooth((-y-115)/74)*smooth((y+365)/104);
+      if(roots)add('hairPart',part*roots,0,0);
+    }
+    // A curved, narrow hairline, accentuated at the temples. A straight
+    // fringe instead moves at its visible lower edge, clear of the brows.
+    const temple=side?smooth((275-z)/129):smooth((X-34)/109);
+    const band=fringe?-125:-196+temple*44;
+    const border=side?smooth((z-62)/101):smooth((193-X)/63)*forehead;
+    const line=gauss((y-band)/(fringe?48:53))*smooth((-y-86)/41)*border;
+    const travel=fringe?29:(cropped?21:34);
+    if(line)add('hairLine',side||fringe?0:sign*16*temple*line,
+      -travel*line*(fringe?1:.65+.48*temple),side?-9*line:0);
+  }
+  // Protect the ear, jaw and nape even for loose hair over the shoulders.
+  // Outside the guided portrait area all fields return smoothly to zero.
+  const ear=Math.hypot((side?z-p.earZ:X-p.earX)/52,(y-49)/82);
+  const guard=smooth((ear-1.02)/.86);
+  const root=side?smooth((-z-32)/112):smooth((X-152)/72);
+  const veil=guard*root*smooth(((side?394:353)-(side?-z:X))/93);
+  if(veil){
+    if(side){
+      const rear=gauss((y+59)/185)*smooth((147-y)/117)*veil;
+      if(rear)add('hairBack',0,0,-back*rear);
+    }else{
+      const width=gauss((y+136)/(length?273:159))*smooth(((length?258:4)-y)/123)*veil;
+      if(width)add('hairVolume',sign*volume*width,0,0);
+    }
+    if(tied&&!side){
+      if(!plait||sign===plait){
+        const strand=guard*gauss((X-190)/68)*smooth((X-153)/35);
+        const tail=strand*gauss((y-215)/92)*smooth((y-66)/114)*smooth((289-y)/74);
+        if(tail)add('hairLength',0,24*tail,0);
+      }
+    }else if(length||tied){
+      const end=kind==='bob'?182:kind==='flow'?132:230;
+      const depth=kind==='bob'?38:kind==='flow'?31:tied?21:27;
+      const tail=veil*gauss((y-end)/113)*smooth((y-5)/95)*smooth((328-y)/86);
+      if(tail)add('hairLength',0,depth*tail,0);
+    }
+  }
+  if(short && y < -78){
+    // The only loose tips on a pixie cut sit at the front of the face.
+    // Lengthen the fringe locally instead of stretching a bare neck.
+    const tips=side?smooth((z-153)/107):smooth((164-X)/93)*forehead;
+    const lock=tips*smooth((-y-78)/39)*gauss((y+137)/54);
+    if(lock)add('hairLength',0,(fringe?15:24)*lock,0);
+  }
+}

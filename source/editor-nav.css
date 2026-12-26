@@ -1,0 +1,72 @@
+/* Wide editors already show all groups. On phones the same buttons
+   switch between a single row and a grid over the portrait. */
+.editPane .panelCaption,.editPane .panelToggle{display:none}
+.editPane .panels button.active{background:var(--wine);color:#fff}
+@media(max-width:700px){
+  .editPane .panelNav{
+    --columns:4;
+    position:relative;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 62px;
+    align-items:center;
+    gap:8px;
+    height:49px;
+  }
+  .editPane .panelNav .panels{padding:2px 0}
+  .editPane .panelNav .panels button{
+    flex:0 0 calc((100% + 6px)/var(--columns) - 6px);
+    min-width:max-content;
+    min-height:40px;
+    padding:0 7px;
+    font-size:14px;
+  }
+  .editPane .panelToggle{
+    display:inline-flex;
+    gap:7px;
+    min-height:44px;
+    color:var(--wine);
+    font-weight:600;
+  }
+  .editPane .panelToggle::after{
+    content:"";
+    width:6px;
+    height:6px;
+    border:solid currentColor;
+    border-width:1.5px 1.5px 0 0;
+    transform:translateY(2px) rotate(-45deg);
+  }
+  .editPane .expanded .panelToggle::after{transform:translateY(-2px) rotate(135deg)}
+  .editPane .expanded .panelCaption{
+    display:block;
+    padding-left:6px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .editPane .expanded .panels{
+    position:absolute;
+    z-index:2;
+    inset:auto 0 calc(100% + 4px);
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    max-height:calc(100dvh - 64px);
+    padding:10px;
+    border:1px solid var(--line);
+    border-radius:19px;
+    background:var(--paper);
+    box-shadow:0 6px 24px #33232126;
+    overflow:auto;
+    touch-action:pan-y;
+    overscroll-behavior:contain;
+  }
+  .editPane .expanded [data-panel="-1"] span{display:none}
+}
+@media(max-width:700px) and (max-height:755px){
+  .editPane .panelNav{height:44px}
+}
+@media(max-width:360px){
+  .editPane .panelNav{--columns:3}
+}
+@media(min-width:430px) and (max-width:700px){
+  .editPane .panelNav{--columns:5}
+}

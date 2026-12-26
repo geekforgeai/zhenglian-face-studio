@@ -1,0 +1,35 @@
+.flip-found{
+ pointer-events:none;position:absolute;transform:translate(-50%,-50%);width:9%;aspect-ratio:1;
+ border:1.6px solid #ffe49c;border-radius:50%;box-shadow:0 0 0 1px #6f351e88,inset 0 0 0 1px #6f351e66;
+}
+.flip-found:after{content:"";width:23%;height:23%;position:absolute;top:-5%;right:-5%;background:#fff3ca;border-radius:50%;box-shadow:0 0 0 1px #966237}
+/* Rank follows cleared stages. A loss only affects the separate streak. */
+.flip-rank{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:9px;
+ padding:12px 14px;margin:10px 0 12px;border-radius:15px;text-align:left;
+ border:1px solid #dfbd89;color:#61352a;background:linear-gradient(110deg,#f4d5a5,#fff1d9 45%,#f9e6cd)}
+.flip-rank b{display:flex;gap:6px;align-items:center;font:700 16px/1.3 var(--title)}
+.flip-rank svg{height:19px;width:19px;color:#8c5427}
+.flip-rank span{font-size:12px;text-align:right}
+.flip-rank i{grid-column:1/-1;background:#a7603c27;height:4px;border-radius:5px;overflow:hidden}
+.flip-rank em{display:block;height:100%;background:linear-gradient(90deg,#8c3544,#b97436)}
+.stage-map .flip-rank+.stage-tally{margin-bottom:10px}
+.king-recap{flex-wrap:wrap}
+.king-recap .flip-finding{width:100%;display:flex;align-items:center;justify-content:space-between;
+ margin:2px 0 1px;padding-top:5px;border-top:1px solid #f8e4d036;color:#ffebd0;line-height:1.3}
+.flip-finding span{font-size:12px;color:inherit}
+#homeSpot [data-last-chance=ready] .king-help{grid-column:1/-1;grid-row:2;min-height:34px}
+#homeSpot [data-last-chance=ready] .spot-hint{display:none}
+#homeSpot [data-last-chance=ready] .adventure-trail:not([hidden]){display:flex}
+[data-daily-round] .spot-actions [hidden]{display:none!important}
+.spot-pulse.spot-neutral{color:#864810;border:1px solid #fff4ce;background:#ffdf9dee}
+.spot-pulse.spot-neutral svg{stroke-width:2.5}
+#homeSpot [data-stage-kind=normal][data-spot-state=reveal] .spot-frame:after{animation-duration:.56s}
+@media(max-width:360px){
+ .flip-rank{padding:8px 10px;gap:6px}
+ .flip-rank b{font-size:14px}
+ .flip-rank span,.flip-finding span{font-size:11px}
+}
+@media(max-height:560px) and (min-aspect-ratio:6/5){
+ #homeSpot [data-last-chance=ready] .adventure-trail{display:none!important}
+ #homeSpot [data-last-chance=ready] .king-help{min-height:30px}
+}

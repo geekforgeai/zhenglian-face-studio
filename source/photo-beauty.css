@@ -1,0 +1,69 @@
+/* Real photo editor: keep all controls reachable with one hand. */
+#myPanel #myInstant{background:linear-gradient(115deg,#51212f,#86384f 84%,#96465b);color:#fffaf0;box-shadow:0 4px 14px #6e203825}
+#myInstant svg:first-child{color:#f3cf8f;width:24px}
+.myOthers{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+#myPanel .myOthers .myStart{background:#f8f0e9;color:var(--wine);box-shadow:none;gap:9px;padding-inline:12px;min-width:0;justify-content:center;font-size:16px}
+#myPanel .myOthers svg:first-child{width:22px;height:22px}
+#myPanel .myOthers svg:last-child{display:none}
+#myPanel .myOthers em{font-size:11px;text-align:left}
+#myPanel #myAuto{padding:0 12px;gap:5px;background:var(--wine);color:#fff8ea;min-height:36px;font-weight:650}
+#myAuto svg{width:15px;height:15px;color:#f6d691}
+#selfie[data-polish] #myTask{color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;margin-right:auto}
+#selfie[data-polish] #myHelp{color:var(--muted);background:transparent;padding:0 2px;font-size:13px}
+#selfie[data-polish] #myTabs{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin:9px auto 5px}
+#selfie[data-polish] #myGroups{display:flex;position:relative;gap:2px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0;width:100%;padding:3px;touch-action:pan-x}
+#selfie[data-polish] #myGroups::-webkit-scrollbar{display:none}
+#selfie[data-polish] #myGroups button{position:relative;flex:0 0 calc((100% - 6px)/4);min-width:45px;min-height:34px;font-size:14px;line-height:1}
+#myGroups button.adjusted:not(.on)::after,#myCatalogue button.adjusted::after{content:"";position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:#ba7a44}
+#myPanel #myAll{gap:2px;font-weight:650;color:var(--wine);min-height:40px}
+#myAll svg{width:15px}
+#myLooks{display:grid;min-height:162px;align-content:space-evenly;gap:5px}
+#myStyles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 1.22fr;gap:4px}
+#myStyles [data-style-index="4"],#myStyles [data-style-index="5"]{order:-1}
+.myPair{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+#myPanel #myStrong{background:linear-gradient(110deg,#33292d,#584449);color:#fffaf0}
+#myPanel .myPair .myStart{gap:8px;justify-content:center;padding-inline:4px;min-width:0}
+#myPanel .myPair svg{color:#eed6ad;width:21px}
+@media(max-width:360px){#myPanel .myPair svg{display:none}#myPanel .myPair span{text-align:center}}
+#myStyles button{padding-inline:0;white-space:nowrap;background:#faf5f0;border:1px solid #e7d6ca;min-height:40px;font-size:14px;border-radius:13px;color:#604037}
+#myStyles button.on{background:#f8e6da;border-color:#b16d4c;color:var(--wine);font-weight:700;box-shadow:inset 0 0 0 1px #fff8f2}
+#myLookInfo{color:var(--muted);font-size:13px;margin:0;text-align:center}
+.myPower{display:flex;align-items:center;gap:13px;font-size:14px;font-weight:600}
+#myStrength{margin:0;flex:1;min-width:0;height:38px;touch-action:none;appearance:none;background:transparent;--track:linear-gradient(to right,#a66954,var(--wine) var(--hi),#eaded6 var(--hi))}
+#myStrength::-webkit-slider-runnable-track{height:5px;border-radius:8px;background:var(--track)}
+#myStrength::-webkit-slider-thumb{appearance:none;height:21px;width:21px;border-radius:50%;margin-top:-8px;background:var(--wine);border:3px solid white;box-shadow:0 2px 6px #54293544}
+#myStrength::-moz-range-track{height:5px;border-radius:8px;background:var(--track)}
+#myStrength::-moz-range-thumb{border-radius:50%;width:17px;height:17px;background:var(--wine);border:3px solid white}
+#myPercent{min-width:3em;text-align:right;color:var(--wine);font-variant-numeric:tabular-nums}
+#myPalette{width:min(580px,95vw);padding:19px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 15px 55px #24121a3b}
+#myPalette h2{margin:0;font-size:22px}
+#myPalette p{color:var(--muted);margin:0 0 12px;font-size:13px}
+#myPalette #myDismiss{min-width:37px;min-height:37px;font-size:24px;background:transparent}
+#myCatalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#myCatalogue button{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:54px;gap:4px;white-space:normal;line-height:1.3;padding:7px 10px;border-radius:13px;border:1px solid #eadfd6;background:#fffdfa;text-align:left;color:var(--wine);font-weight:700}
+#myCatalogue button.on{border-color:#b17365;background:#f6e6db}
+#myCatalogue small{font-size:11px;color:var(--muted);font-weight:400}
+@media(max-width:800px),(max-aspect-ratio:4/5){
+ #myLooks{min-height:clamp(111px,16.2dvh,155px)}
+ #myPalette{padding:12px}#myCatalogue{gap:5px}
+ #myCatalogue button{padding:6px 8px;min-height:51px}
+ #myCatalogue small{font-size:10.5px}
+}
+@media(max-height:690px),(max-width:370px){
+ #myLooks{min-height:102px;gap:3px}
+ #myStyles button{min-height:33px;font-size:13px}
+ #myLookInfo{font-size:12px}
+ #selfie[data-polish] #myTabs{margin:4px auto}
+ #selfie[data-polish] #myGroups button{font-size:13px;min-height:30px}
+ #myPanel #myAuto{font-size:13px;padding:0 9px;min-height:33px}
+ #myStrength{height:33px}
+ #myPanel .myOthers .myStart{font-size:14px;padding-inline:5px}
+ #myPanel .myOthers svg:first-child{display:none}
+ #myPanel .myOthers em{text-align:center}
+}
+@media(max-width:360px){#selfie[data-polish] #myGroups button{flex-basis:calc((100% - 4px)/3)}}
+
+#myFrame #myZoom{position:absolute;top:10px;left:10px;min-height:35px;border-radius:18px;display:flex;align-items:center;gap:5px;padding:0 12px;font-size:13px;font-weight:600;background:#311c20a6;color:white;backdrop-filter:blur(12px)}
+#myFrame #myZoom[hidden]{display:none}
+#myZoom::before{content:"";height:15px;width:15px;background:linear-gradient(currentColor,currentColor) center 2px/1.5px 7px no-repeat,linear-gradient(currentColor,currentColor) 2px 5px/7px 1.5px no-repeat,radial-gradient(circle at 5.6px 5.6px,transparent 4.2px,currentColor 4.4px 5.4px,transparent 5.8px),linear-gradient(45deg,transparent 40%,currentColor 40% 60%,transparent 60%) bottom right/6px 6px no-repeat}
+#myZoom[aria-pressed="true"]::before{background-size:0,7px 1.5px,auto,6px 6px}

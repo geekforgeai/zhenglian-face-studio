@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary
+*.zip binary
+vendor/mediapipe/** -text linguist-vendored
+vendor/mediapipe/face-model.js -diff
+vendor/renderer/** linguist-vendored=false

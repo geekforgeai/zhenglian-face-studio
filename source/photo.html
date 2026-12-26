@@ -1,0 +1,132 @@
+<dialog id="myIntro" aria-labelledby="photoTitle">
+  <button id="myCancel" aria-label="关闭">×</button>
+  <svg aria-hidden="true"><use href="#camera"/></svg>
+  <h2 id="photoTitle">真人捏脸</h2>
+  <p>选一张清晰的单人正脸照</p>
+  <small>照片在本机处理，退出即清除。<br>请使用本人或经授权的照片。</small>
+  <button class="primary" id="mySelect">从相册选择</button>
+  <button id="mySample">先用样片试试</button>
+</dialog>
+<input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" id="myFile" hidden>
+<section id="selfie" hidden aria-label="我的照片">
+  <header>
+    <button id="myHome" title="退出并清除照片" aria-label="退出并清除照片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <h1 id="myHeading">五官定位</h1>
+    <div id="myTools" hidden>
+      <button id="myUndo" aria-label="撤销" title="撤销"><svg><use href="#backward"/></svg></button>
+      <button id="myRedo" aria-label="重做" title="重做"><svg style="transform:scaleX(-1)"><use href="#backward"/></svg></button>
+      <button id="myReset" aria-label="回到开局" title="回到开局"><svg><use href="#restore"/></svg></button>
+    </div>
+    <button id="myReplace">换照片</button>
+  </header>
+  <div id="myWait" role="status">
+    <div class="myScanner"><svg><use href="#mark"/></svg></div>
+    <h2 id="myWaitTitle">正在定位五官</h2><p id="myWaitInfo">照片仅在本机处理</p>
+    <button class="primary" id="myRetry" hidden>重新选照片</button>
+    <button id="myManual" hidden>手动标记五官</button>
+  </div>
+  <div id="myWorkspace" hidden>
+    <div id="myFrame">
+      <canvas id="myPhoto" width="900" height="980" aria-label="人像"></canvas>
+      <div id="myPins"></div>
+      <canvas id="myLens" width="196" height="196" hidden></canvas>
+      <span id="myCaption" hidden></span>
+      <button hidden id="myRating" aria-haspopup="dialog"><span id="ratingLabel">上镜分</span><b id="ratingValue"></b><span id="ratingChange"></span><i aria-hidden="true">›</i></button>
+      <button id="myZoom" hidden aria-pressed="false">放大</button>
+      <button id="myCompare" hidden></button>
+      <span id="myDragHint" hidden></span>
+    </div>
+    <div id="myPanel">
+      <div id="myMemory" hidden>
+        <div class="myRow"><strong>记住这张脸</strong><b id="myCount">3</b></div>
+        <p>凭记忆还原 6 处变化</p>
+        <button id="myReady" class="primary">开始复刻</button>
+      </div>
+      <div id="myCheck">
+        <div class="myRow"><strong id="myCalib">已自动定位五官</strong><button id="myPickLook" aria-haspopup="dialog" hidden>手动选款</button><button id="myRestorePins">重置标记</button></div>
+        <p id="myCalibInfo" role="status">拖动圆点对齐五官</p>
+        <div id="photoChoices" hidden>
+          <button id="mySmart" hidden disabled title="保留原脸，自动精调"><span>智能精调</span></button>
+          <button class="primary" id="myRemake" hidden disabled aria-haspopup="dialog" title="自动选款，生成写真"><svg aria-hidden="true"><use href="#star"/></svg><span>神颜重塑</span></button>
+        </div>
+        <div class="myPair">
+          <button id="myInstant" class="myStart" title="一键美化 · 柔亮"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10ZM19 2v4m-2-2h4"/></svg><span>明艳</span></button>
+          <button id="myStrong" class="myStart" title="一键美化 · 立体"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6a6 6 0 0 1 0 12Z" fill="currentColor" stroke="none"/></svg><span>英气</span></button>
+        </div>
+        <div class="myOthers"><button id="myDare" class="myStart" title="挑战还原 6 处"><svg aria-hidden="true"><use href="#trophy"/></svg><span>真人复刻</span></button>
+        <button id="myFree" class="myStart" title="60 项手动精修"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg><span>自由捏脸</span></button>
+        </div>
+      </div>
+      <div id="myEdit" hidden>
+        <div class="myRow" id="myEditHeader"><button id="myRemakeEdit" hidden aria-haspopup="dialog">神颜重塑</button><button id="myOptimize" hidden>智能精调</button><button id="myAuto" hidden><svg><use href="#star"/></svg>一键美化</button><strong id="myTask"></strong><button id="myHelp" title="操作说明" aria-label="操作说明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9.2a2.4 2.4 0 1 1 4.1 1.7Q12 12 12 13.5M12 16.6v.1"/></svg></button></div>
+        <div id="myTabs"><div id="myGroups" role="group" aria-label="调整部位"></div><button id="myAll" hidden aria-haspopup="dialog">全部<svg viewBox="0 0 20 20"><path d="m5 7 5 5 5-5"/></svg></button></div>
+        <div id="myLooks" hidden>
+          <div id="myStyles" role="group" aria-label="美化风格"></div>
+          <div class="myPower"><label for="myStrength">力度</label><input type="range" min="0" max="150" step="1" id="myStrength" value="90"><output id="myPercent" for="myStrength"></output></div>
+          <p id="myLookInfo"></p>
+        </div>
+        <div id="myRanges"></div>
+        <div class="myRow myFoot"><button id="myReturn">换玩法</button><button id="myFinish" class="primary">揭晓复刻度</button></div>
+      </div>
+      <div id="myEnd" hidden>
+        <div class="myRow"><b id="myScore"></b><strong id="myRank"></strong><button id="myContinue">继续调整</button></div>
+        <p id="myFeedback"></p>
+        <div id="myGallery"></div>
+        <div id="myReview" aria-label="点击建议继续精修"></div>
+        <div class="myRow myFoot"><button id="mySave">三图海报</button><button id="myAgain">换一题</button><button id="myRetrySame" class="primary">同题重练</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<dialog id="myCasting" aria-labelledby="castingTitle">
+  <div class="myRow"><h2 id="castingTitle">神颜重塑</h2><button id="castingClose" aria-label="关闭">×</button></div>
+  <div id="castAutoProgress" hidden>
+    <svg aria-hidden="true"><use href="#mark"/></svg>
+    <strong id="castPhase"></strong>
+    <span>6 种风格 · 180 张底片</span>
+  </div>
+  <div id="castingTabs" role="group" aria-label="重塑方式">
+    <button id="castingStudio" aria-pressed="true">写真</button>
+    <button id="castingOriginal" aria-pressed="false">原场景</button>
+  </div>
+  <p id="castingDescription"></p>
+  <div id="castingLooks"></div>
+  <div id="castPager" role="group" aria-label="切换写真底片">
+    <button id="castPrev" aria-label="上一组底片">‹ 上一组</button>
+    <button id="castFirst" aria-label="回到首选底片"></button>
+    <button id="castNext" aria-label="下一组底片">下一组 ›</button>
+  </div>
+  <p id="castingStatus" role="status"></p>
+  <button id="castingBack">取消</button>
+</dialog>
+<dialog id="mySearch" aria-labelledby="smartTitle">
+  <div class="smartHead"><svg aria-hidden="true"><use href="#star"/></svg><h2 id="smartTitle">智能精调</h2></div>
+  <div id="smartScores"><div>调整前<strong id="smartStart"></strong></div><span>→</span><div>当前最高<strong id="smartBest"></strong></div></div>
+  <progress id="smartProgress" max="100" value="0"></progress>
+  <div id="smartStatus"><span id="smartPhase"></span><span id="smartCount"></span></div>
+  <p id="smartExplain">逐轮微调五官与光影，保留皮肤纹理。</p>
+  <button id="smartCancel">取消精调</button>
+</dialog>
+<dialog id="myReport" aria-labelledby="ratingTitle">
+  <div class="myRow"><h2 id="ratingTitle">上镜评分</h2><button id="ratingClose" aria-label="关闭">×</button></div>
+  <div id="ratingHeadline"></div>
+  <div id="ratingRows"></div>
+  <p id="ratingReason"></p>
+  <button id="ratingBest" class="primary" hidden></button>
+  <p class="ratingNote">根据人像比例与光影估算，仅供娱乐。角度、遮挡和表情会影响评分。</p>
+</dialog>
+<dialog id="myPalette" aria-labelledby="paletteTitle">
+  <div class="myRow"><h2 id="paletteTitle">全部 60 项</h2><button id="myDismiss" aria-label="关闭">×</button></div>
+  <p>左右以画面为准</p>
+  <div id="myCatalogue"></div>
+</dialog>
+<dialog id="myDialog" aria-labelledby="myDialogTitle">
+  <h2 id="myDialogTitle"></h2><p id="myWarning"></p>
+  <div class="myRow"><button id="myNo">取消</button><button id="myYes" class="primary">确定</button></div>
+</dialog>
+<dialog id="myExport" aria-label="作品预览">
+  <div class="myRow"><strong id="myExportTitle">导出图片</strong><button id="myExportClose" aria-label="关闭">×</button></div>
+  <img id="myPreview" alt="可保存的图片">
+  <div class="myRow"><span>仅存本机，不加入作品集。<br>也可长按保存。</span><a class="primary" id="myDownload" download="正脸挺好的.png">下载 PNG</a></div>
+</dialog>
+<template id="photoLicenses"><pre><!--NOTICES--></pre></template>

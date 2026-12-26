@@ -1,0 +1,147 @@
+/* Blind duel and classic share one mode switch and separate notebooks. */
+.versus{min-width:0}
+.layout{margin-top:clamp(18px,3.5vh,48px)}
+#playModes,.modeOptions,.blindTitle,.blindRule,.blindRule span,.blindRule em,.blindStats,.recents,.recents button,.blindSteps{display:flex;align-items:center}
+#playModes,.blindTitle,.blindRule,.blindStats,.recents{justify-content:space-between;gap:8px}
+#playModes{margin-bottom:15px}
+.modeOptions{gap:20px}
+.modeOptions button{position:relative;font-weight:600;font-size:16px;letter-spacing:.05em;color:var(--muted)}
+.modeOptions button[aria-pressed=true]{color:var(--wine)}
+.modeOptions [aria-pressed=true]::after{position:absolute;content:"";height:3px;left:0;right:0;bottom:1px;background:var(--wine);border-radius:10px}
+.blindTitle{min-height:49px}
+.blindTitle h1{font-size:clamp(27px,3vw,41px);margin:0;letter-spacing:.025em}
+.blindTitle>span{color:#966851;white-space:nowrap;font-size:14px}
+.blindTitle b{color:var(--wine);font:italic bold 25px Georgia}
+.blindTitle .blindAward{
+ position:relative;display:flex;align-items:center;gap:.35em;overflow:hidden;
+ padding:.2em .8em;border:1px solid #b58753;border-radius:999px;font-size:.86em;line-height:1.25;
+ color:#ffe1aa;background:linear-gradient(110deg,#421927,#873c50 64%,#5a2436);box-shadow:inset 0 0 0 2px #f8d09729
+}
+.blindAward svg{width:1.1em;height:1.1em;color:#ffdb90}
+.blindTitle .blindAward{font-size:clamp(15px,4.7vw,28px);letter-spacing:.02em;white-space:nowrap}
+.blindTitle [data-award="perfect"]{color:#fff1d8;background:linear-gradient(105deg,#522435,#914c60)}
+.blindTitle [data-award="5"]{color:#70383c;background:linear-gradient(105deg,#f9dfbd,#f8d2bd);border-color:#d7a57e}
+.blindTitle [data-award="5"] svg{color:#a65d36}
+.blindTitle [data-award="10"]{color:#fff3dc;background:linear-gradient(105deg,#9b4051,#642438);border-color:#c38d68}
+.blindTitle [data-award="10"] svg{fill:#ffdb90;stroke-width:1.25}
+.blindTitle [data-award="20"]{color:#4b251e;background:linear-gradient(107deg,#e5b66a,#fff4c8 45%,#e9bd76);box-shadow:inset 0 0 0 2px #fff9,0 3px 12px #c385372e}
+.blindTitle [data-award="20"] svg{color:#653120;fill:#ffdc86}
+.blindRule .blindTrack{
+ gap:10px;position:relative;flex:1;max-width:300px;justify-content:space-between;
+ padding:1px 0 7px;line-height:1.45;white-space:nowrap
+}
+.blindTrack::after{
+ content:"";position:absolute;inset:auto 0 0;height:3px;border-radius:4px;
+ background:linear-gradient(90deg,var(--wine),#c18a4d var(--done),#e9dfd7 var(--done))
+}
+.blindTrack b{display:inline-flex;gap:4px;align-items:center;font-variant-numeric:tabular-nums}
+.blindTrack small{font-size:max(12px,.9em)}
+.blindTrack.closeGoal small{font-weight:650;color:#97552c}
+@media(max-width:880px){.blindTitle .blindAward{font-size:clamp(16px,4.85vw,22px)}}
+@media(max-width:369px){.blindRule .blindTrack{gap:3px}.blindTrack small{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){
+ .blindTitle .blindAward{animation:blindMedal .48s cubic-bezier(.22,.95,.4,1.35) both;transform-origin:center}
+ .blindTitle [data-award="20"] svg{animation:blindCrown .75s ease-out both}
+ .blindTrack.closeGoal::after{animation:blindChase .88s ease-out}
+ @keyframes blindMedal{from{transform:scale(.91);opacity:.45}to{transform:scale(1);opacity:1}}
+ @keyframes blindCrown{0%{transform:rotate(-20deg)}55%{transform:rotate(15deg) scale(1.14)}}
+ @keyframes blindChase{40%{box-shadow:0 1px 6px #c88948a6}}
+}
+.blindRecall strong{font:600 clamp(24px,3vw,42px)/1.25 "Songti SC","STSong",serif}
+#runway[data-phase="unmask"] .duo article.firstChoice:has([data-alternate]) .roleName::after{content:none}
+#runway[data-phase="unmask"] .roleName{padding-inline:7px;letter-spacing:0}
+.blindRule{color:var(--muted);margin:3px 0 14px;min-height:42px;font-size:15px}
+.blindRule span,.blindRule em{gap:6px}
+.blindRule b{color:var(--wine)}
+.blindRule span svg{color:#ad723e;margin-right:1px}
+.blindRule em{font:500 13px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;padding:5px 12px;color:#813c39;background:#f4e6d5;border-radius:20px;white-space:nowrap}
+.blindRule em svg{width:16px;height:16px}
+.blindRule .spent{color:#816f68;background:#ede7e2}
+.blindRule .turn{color:var(--wine)}
+.blindSteps{gap:5px;margin-top:20px}
+.blindSteps i{flex:1;height:4px;border-radius:2px;background:#e9dfd7}
+.blindSteps .now{background:#c68b88}
+.blindSteps .held,.blindSteps .switch{background:var(--wine)}
+.blindSteps .change{background:#bb8b4e}
+.blindTip{text-align:center;color:#775d53;font-size:14px;margin:13px 0 17px}
+.blindCard{
+ --warm:#f7d99e;--base:#3b1926;--accent:#77374a;position:relative;isolation:isolate;
+ display:grid;grid-template-rows:1fr auto 1fr;gap:0;width:100%;border-radius:21px;overflow:hidden;color:#fff6e5;
+ background:radial-gradient(ellipse at 80% 90%,var(--accent),transparent 50%),radial-gradient(ellipse at 10% 5%,var(--accent),transparent 50%),var(--base);
+ box-shadow:0 6px 16px #46232d2b;aspect-ratio:1/1.16
+}
+.blindCard:nth-child(2){--accent:#68483c;--base:#2f1f23}
+.blindCard::before{position:absolute;content:"";inset:7px;z-index:1;border-radius:15px;border:1px solid #f9e4c167;pointer-events:none}
+.blindCard::after{position:absolute;content:"";inset:0;z-index:-1;
+ background:repeating-linear-gradient(117deg,transparent 0 5px,#fff4d505 6px 7px),linear-gradient(117deg,#fff5db0c,transparent 47%,#fff5db0c 63%,transparent 69%);pointer-events:none}
+.blindCard:disabled{opacity:.8}
+.blindCard canvas{width:100%;height:auto;aspect-ratio:2;object-fit:fill;box-shadow:0 0 0 1px #efd8a880}
+.foil,.pickText{display:flex;justify-content:center;align-items:center;gap:12px;align-self:stretch}
+.foil{padding-top:6px;font:italic 32px Georgia,serif;color:var(--warm)}
+.foil::before,.foil::after{content:"";width:23%;height:1px;background:linear-gradient(to right,transparent,#e7bd79aa)}
+.foil::after{transform:rotate(180deg)}
+.pickText{padding-bottom:5px;font-size:16px;letter-spacing:.1em;gap:4px}
+.pickText svg{width:16px;height:16px;color:var(--warm)}
+.openCards .photo{padding-bottom:44px}
+.openCards .overlayInfo{pointer-events:none}
+.openCards .roleName{padding-inline:9px}
+.blindStats{font-size:14px;color:var(--muted)}
+.blindStats b{color:var(--wine)}
+.recents{margin:14px 0;gap:7px}
+.recents button{flex:1;gap:6px;font-size:12px;text-align:left;line-height:1.55;color:var(--muted);background:#f2ebe3;border-radius:12px;padding:7px}
+.recents canvas{width:clamp(35px,4vw,49px);border-radius:50%}
+.recents b{display:block;color:#653e3a}
+.blindNext{width:100%;min-height:49px;font-size:16px}
+.blind .roundFoot{margin-top:6px}
+@media(prefers-reduced-motion:no-preference){
+ .blindAward::after{position:absolute;inset:0;content:"";background:linear-gradient(110deg,transparent 28%,#ffebbd66,transparent 72%);animation:blindGlint 1s .2s both}
+ @keyframes blindGlint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+ .openCards.revealed article{animation:openMatte .56s cubic-bezier(.16,.8,.24,1) both}
+ .openCards.revealed article:nth-child(2){animation-delay:.045s}
+ .openCards.revealed .ballot canvas{animation:focusLens .72s cubic-bezier(.21,.8,.25,1) both}
+ .mysteries.revealed .blindCard{animation:arrive .29s both}
+}
+@media(max-width:880px){
+ .layout{margin-top:10px}
+ #playModes{margin-bottom:10px}
+ .modeOptions{gap:18px}.modeOptions button{font-size:15px}
+ .blindTitle{min-height:38px}
+ .blindTitle>span{font-size:13px}.blindTitle b{font-size:21px}
+ .blindRule{font-size:14px;margin:2px 0 9px}
+ .blindRule .turn{background:transparent;padding:0 2px;border:0}
+ .blindRule em{font-size:12px;padding-inline:9px;gap:4px}
+ .blindCard{border-radius:16px;aspect-ratio:1/1.22}
+ .blindCard::before{border-radius:11px;inset:5px}
+ .pickText{font-size:14px}.pickText svg{width:14px;height:14px}
+ .foil{font-size:26px}
+ .blindSteps{margin-top:15px}.blindTip{font-size:13px;margin:12px 0 20px}
+ .recents button{gap:4px;padding:6px 3px}
+ .blindStats{font-size:13px}
+}
+@media(max-width:415px){
+ .blindTitle h1{font-size:clamp(21px,6.6vw,27px)}
+ .blindRule{font-size:13px}
+ .recents canvas{width:31px}
+}
+@media(max-width:369px){
+ .modeOptions{gap:13px}.modeOptions button{font-size:14px}
+ #playModes{margin-bottom:6px}
+ .blindTitle b{font-size:19px}
+ .blindRule,.blindTip{font-size:12px}
+ .blindRule span{gap:4px}
+ .blindRule em{padding:4px 7px;font-size:11px}
+ .blindRule svg{width:15px}
+ .blindCard{aspect-ratio:1/1.25}
+ .foil{font-size:23px}
+ .recents button{font-size:11px}
+ .recents canvas{width:26px}
+ .blindStats{font-size:12px}
+ .openCards .roleName{font-size:11px;padding-inline:7px}
+ .openCards .overlayInfo b{font-size:17px}
+}
+@media(max-height:680px) and (max-width:450px){
+ .layout{margin-top:3px}#playModes{margin-bottom:4px}
+ .blindRule{min-height:33px;margin:0 0 6px}
+ .blindSteps{margin-top:11px}.blindTip{margin:10px 0 12px}
+ .blindCard{aspect-ratio:1/1.14}
+}

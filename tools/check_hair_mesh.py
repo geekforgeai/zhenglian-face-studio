@@ -1,0 +1,132 @@
+"""Audit all 308 cut profiles and visible hair movement on a built, offline page."""
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
+import engine
+
+APIS = r"""return {draw,pick,metrics(side){
+  const i=+side,tile=tiles[i]??=isolate(i);
+  const mesh=surfaces[i]??=buildSurface(p,side,tile);
+  const mask=side?null:portraitInterior(tile,0,0,split,height);
+  const ctx=side?p.profile:p.front,[left,start]=p.frames[i];
+  const project=ticks=>mesh.project(editingPose({cheekZ:0,...ticks},true)).slice();
+  const base=project({});
+  const stats={travel:{},ear:0,neck:0,contour:0,eye:0,vertical:0,shoulder:0};
+  const mixed={};
+  function compare(a,b,key){
+    let max=0;
+    for(let j=0;j<a.length;j+=6){
+      const x=(base[j]*split+left-ctx[0])/ctx[2], y=(base[j+1]*height+start-ctx[1])/ctx[2];
+      const dx=(a[j]-b[j])*390,dy=(a[j+1]-b[j+1])*390,d=Math.hypot(dx,dy);
+      max=Math.max(max,d);
+      if(!Number.isFinite(d))throw Error('invalid displacement');
+      if(Math.abs(y-49)<52&&Math.abs(side?x-p.earZ:Math.abs(x)-p.earX)<34)
+        stats.ear=Math.max(stats.ear,d);
+      if(y>162&&(side?x>0:Math.abs(x)<147))stats.neck=Math.max(stats.neck,d);
+      if(y>=-67&&y<=95&&(side?x>163:Math.abs(x)<147))stats.eye=Math.max(stats.eye,d);
+      if(!side&&key==='hairLength'&&p.cut.plait&&x*p.cut.plait<0)
+        stats.shoulder=Math.max(stats.shoulder,d);
+      if(key==='hairPart'&&!side){
+        if(mask(j/6%103,Math.floor(j/618))<=2||Math.abs(x)>180||y>=-95)
+          stats.contour=Math.max(stats.contour,d);
+        stats.vertical=Math.max(stats.vertical,Math.abs(dy));
+      }
+    }
+    return max;
+  }
+  for(const key of hairKeys){
+    if(p.cut.disabled[key]||(!side&&hairSide(face,key))||
+       (side&&['hairPart','hairVolume'].includes(key)))continue;
+    const neg=project({[key]:-1}),pos=project({[key]:1});
+    const d=Math.min(compare(base,neg,key),compare(base,pos,key));
+    if(hairSide(face,key)===side)stats.travel[key]=d;
+    if(key!=='hairPart')mixed[key]=1;
+  }
+  for(const sign of [-1,1]){
+    const input=Object.fromEntries(Object.keys(mixed).map(k=>[k,sign]));
+    const result=project(input);
+    compare(base,result);
+    if(!side&&!p.cut.disabled.hairPart)compare(result,project({...input,hairPart:-sign}),'hairPart');
+  }
+  return stats;
+}};"""
+CHECK = r"""async all=>{
+  const keys=['hairTop','hairPart','hairLength','hairLine','hairVolume','hairBack'];
+  const out={cuts:{},min:{},ear:0,neck:0,contour:0,vertical:0,eye:0,shoulder:0,tested:0};
+  if(records.length!==308||new Set(records.map(f=>f.id)).size!==308)throw Error('roster');
+  const R=window.HairQA;
+  const noPart=['F37','M40','M05','F39','M35'];
+  for(const f of records){
+    const id=f.id,kind=R.hairKind(f),rules=R.hairRules(f);
+    if(noPart.includes(id)&&!rules.hairPart)throw Error('missing hair lock '+id);
+    if(id==='M40'&&Object.keys(rules).length!==6)throw Error('bald');
+    if(['F143','M132'].includes(id)&&Object.keys(rules).length)throw Error('full set '+id);
+    out.cuts[kind]=(out.cuts[kind]||0)+1;
+    const sample=['F01','F19','F21','F37','F39','F42','F56','F136','F143','F154','M01','M05',
+                  'M14','M35','M40','M50','M121','M132','M154'].includes(id);
+    if(!all&&!sample)continue;
+    const img=await load(f.sheet),args=[img,id.startsWith('F'),f.row],model=R.open(...args,true,f);
+    for(const side of [false,true]){
+      const stat=model.metrics(side);
+      for(const k of ['ear','neck','eye','contour','vertical','shoulder'])out[k]=Math.max(out[k],stat[k]);
+      for(const [key,d] of Object.entries(stat.travel)){
+        if(!out.min[key]||out.min[key].d>d)out.min[key]={id,d};
+        if(!(d>1))throw Error('inert '+id+' '+key+' '+d);
+      }
+      if(!sample)continue;
+      function pixels(m,ticks){
+        const c=document.createElement('canvas');c.width=c.height=298;
+        drawPortrait(c,m,side,ticks);
+        return c.getContext('2d').getImageData(0,0,298,298).data;
+      }
+      const old=CastingRenderer.open(...args,false),newer=R.open(...args,false,f);
+      for(const sign of [-1,1]){
+        const ticks=Object.fromEntries(keys.map(k=>[k,sign*100]));
+        ticks.cheekY=40;ticks.jaw=-25;
+        const a=pixels(old,ticks),b=pixels(newer,ticks);
+        if(a.some((v,j)=>v!==b[j]))throw Error('challenge mismatch '+id);
+        const neutral=pixels(model,{}),inactive=keys.filter(k=>rules[k]||(!side&&R.hairSide(f,k))||
+          (side&&['hairPart','hairVolume'].includes(k)));
+        const ignored=pixels(model,Object.fromEntries(inactive.map(k=>[k,sign*100])));
+        if(neutral.some((v,j)=>v!==ignored[j]))throw Error('inactive '+id);
+      }
+    }
+    out.tested++;
+  }
+  return out;
+}"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("html", nargs="?", type=Path,
+                        default=ROOT / "dist" / "正脸挺好的-V3.23-自然精塑版.html")
+    parser.add_argument("--all", action="store_true", help="Sample the mesh of every portrait.")
+    args = parser.parse_args()
+    source = engine.make(ROOT / "vendor" / "renderer")
+    assert source.count("return {draw,pick};") == 1
+    probe = source.replace("window.CastingRenderer =", "window.HairQA =").replace(
+        "return {draw,pick};", APIS)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"), args=["--enable-unsafe-swiftshader"])
+        page = browser.new_page(offline=True)
+        page.goto(args.html.resolve().as_uri() + "?edit=full", wait_until="domcontentloaded")
+        page.wait_for_selector(".zoom-edit #editor[data-ready]")
+        page.evaluate("()=>{" + probe + "}")
+        result = page.evaluate(CHECK, args.all)
+        print(result, flush=True)
+        assert result["tested"] == (308 if args.all else 19)
+        assert max(result[k] for k in ("neck", "ear", "eye")) < .3
+        assert max(result[k] for k in ("contour", "vertical")) < .1
+        assert result["shoulder"] < .01
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,281 @@
+/* Viewfinder. Keep the 624px drawing surface square at every scale. */
+.editPane #editExpand{
+  position:absolute;top:12px;right:12px;min-height:44px;padding:0 14px;
+  background:rgb(25 21 25 / .60);color:white;border-radius:25px;
+  border:1px solid #fff3;font-size:13px;font-weight:500;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+}
+.editPane #editExpand svg{width:17px;height:17px;stroke-width:2}
+.editPane.dragging #editExpand{visibility:hidden}
+
+.editPane .panelNav .panels button[data-panel="-1"]::before{
+  content:"";width:5px;height:5px;flex-shrink:0;border-radius:50%;background:currentColor
+}
+/* Full bleed at all viewport sizes. Only the floating controls respect the
+   safe area. No change to a control may resize the sculpting surface. */
+#overlay .editPane.zoom-edit{
+  --zt:max(4px,env(safe-area-inset-top));--zb:max(12px,env(safe-area-inset-bottom));
+  --zl:max(13px,env(safe-area-inset-left));--zr:max(13px,env(safe-area-inset-right));
+  --fineRow:clamp(44px,5.5dvh,47px);
+  --legible:0 1px 3px #130909cc,0 0 6px #13090977;
+  position:fixed;inset:0;width:100%;height:var(--vh);max-width:none;
+  padding:0;margin:0;overscroll-behavior:none;overflow:hidden;overflow:clip;isolation:isolate;
+  background:#302a2a;
+}
+.editPane.zoom-edit .editbody{display:contents}
+.editPane.zoom-edit :is(.editor,#switchPerson,#sculptGuide){display:none}
+#overlay .editPane.zoom-edit .editbody .imagebox{
+  position:absolute;inset:0;margin:0;min-width:0;min-height:0;
+  width:100%;height:100%;max-height:none;max-width:none;
+  overflow:hidden;touch-action:none;aspect-ratio:auto;isolation:isolate;
+  -webkit-user-select:none;user-select:none;background:#302a2a;
+  border-radius:0;box-shadow:none
+}
+.editPane.zoom-edit #editor{
+  position:absolute;top:0;left:0;max-width:none;max-height:none;transform-origin:0 0;
+  border-radius:0;will-change:transform;cursor:crosshair
+}
+.editPane.zoom-edit .zoomBackdrop{
+  position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;
+  filter:blur(18px) brightness(.72);pointer-events:none
+}
+.editPane.zoom-move #editor{cursor:grab}
+.editPane.zoom-move #editor:active{cursor:grabbing}
+.editPane.zoom-edit .head{
+  position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;
+  height:calc(var(--zt) + 52px);min-height:0;margin:0;padding:var(--zt) var(--zr) 0 var(--zl);
+  pointer-events:none;background:none;color:white;border:0
+}
+.editPane.zoom-edit .head::before,.editPane.zoom-edit .sliders::before{
+  content:"";pointer-events:none;position:absolute;z-index:-1;
+  background:linear-gradient(to bottom,#190e1254,transparent)
+}
+.editPane.zoom-edit .head::before{inset:0 0 -34px}
+.editPane.zoom-edit .head button{
+  position:relative;pointer-events:auto;color:white;background:none;border:0;box-shadow:none;
+  gap:5px;padding:0;min-width:44px;min-height:44px;font:550 15px/1.2 var(--title);
+  text-shadow:var(--legible)
+}
+.editPane.zoom-edit .head svg{filter:drop-shadow(0 1px 2px #160c0de6);stroke-width:2}
+.editPane.zoom-edit .head #editShrink{font-size:0;gap:0}
+.editPane.zoom-edit #editShrink svg,.zoom-edit #editTools svg{width:25px;height:25px}
+.zoom-edit #editTools svg{stroke-width:3.6}
+#editFineToggle{position:absolute;left:50%;transform:translateX(-50%)}
+.editPane.zoom-edit .head #editFineToggle{position:absolute;padding-inline:6px}
+.editPane.zoom-edit .head #editFineToggle:active{transform:translateX(-50%) scale(.96)}
+#editFineToggle svg{width:16px;height:16px}
+#editFineToggle small{font:500 12px var(--title);padding:2px 5px;border-radius:6px;background:#22111855}
+#editFineToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.editPane.zoom-edit .head .turn{
+  display:flex;position:absolute;left:calc(var(--zl) + 44px);font-size:14px
+}
+.editPane.zoom-edit .head #editFineHide{position:absolute;right:calc(var(--zr) + 44px)}
+#editFineHide svg{width:21px;height:21px}
+.zoom-edit:not(.fine-open) #editFineHide::after{
+  content:"";position:absolute;width:22px;height:2px;border-radius:4px;
+  transform:rotate(-46deg);background:white;box-shadow:0 0 2px #231318
+}
+.editPane.zoom-edit #editTools{border-radius:50%}
+.editPane.zoom-edit.tools-open #editTools{background:#180e143d}
+.editPane.zoom-edit.zoom-move #editTools{background:var(--wine);border-radius:50%}
+.editPane.zoom-edit.zoom-move #editTools:after{content:"移动";font-size:13px}
+.editPane.zoom-edit.zoom-move #editTools svg{display:none}
+.editPane.zoom-edit .sliders{
+  position:absolute;z-index:1;bottom:var(--zb);left:var(--zl);right:var(--zr);
+  display:grid;align-content:center;margin:0 auto;padding:0;
+  min-height:0;max-width:490px;pointer-events:none;background:transparent;
+  border:0;box-shadow:none;color:white;-webkit-user-select:none;user-select:none
+}
+.editPane.zoom-edit .sliders::before{
+  inset:-42px calc(-1 * var(--zr)) calc(-1 * var(--zb)) calc(-1 * var(--zl));
+  background:linear-gradient(to top,#150b1047,#150b1026 67%,transparent)
+}
+.editPane.zoom-edit.fine-top .sliders{top:calc(var(--zt) + 86px);bottom:auto}
+.editPane.zoom-edit.fine-top .sliders::before{
+  inset:calc(-1 * var(--zt) - 86px) calc(-1 * var(--zr)) -46px calc(-1 * var(--zl));
+  background:linear-gradient(to bottom,#150b1033,#150b102e 66%,transparent)
+}
+.editPane.zoom-edit .sliders .fineRow{
+  grid-template-columns:60px 42px minmax(0,1fr) 42px 36px;
+  min-height:0;height:var(--fineRow);align-items:center;background:none
+}
+.editPane.zoom-edit .sliders .fineRow :is(span,output,[data-tick]){
+  font:550 14px/1.2 var(--title);color:white;white-space:nowrap;
+  font-variant-numeric:tabular-nums;text-shadow:var(--legible)
+}
+.editPane .sliders .fineRow output{position:relative;cursor:pointer}
+.editPane .sliders .fineRow output[data-armed]::after{
+  content:"归零";position:absolute;right:0;top:50%;transform:translateY(-50%);
+  background:#71253f;color:white;font:550 13px/32px var(--title);text-align:center;
+  width:40px;border-radius:12px;box-shadow:0 1px 4px #36172433;text-shadow:none
+}
+.editPane.zoom-edit .sliders .fineRow :is(span,output){
+  display:flex;align-items:center;height:100%;pointer-events:auto;touch-action:none
+}
+.editPane.zoom-edit .sliders .fineRow output{justify-content:flex-end}
+.editPane.zoom-edit .fineRow span[data-angle]{position:relative;padding-bottom:12px}
+.editPane.zoom-edit .fineRow span[data-angle]::after{
+  content:attr(data-angle);position:absolute;left:0;top:calc(50% + 2px);font-size:12px;opacity:.88
+}
+.editPane.zoom-edit .sliders .fineRow :is([data-tick],input){
+  pointer-events:auto;height:var(--fineRow);min-height:0;touch-action:none
+}
+.editPane.zoom-edit .sliders .fineRow [data-tick]{
+  background:none;font-size:20px;font-weight:450
+}
+.editPane.zoom-edit .sliders .fineRow [data-tick]::before{display:none}
+.editPane.zoom-edit .sliders .fineRow input{
+  --track:linear-gradient(to right,#ffffff73 var(--copy-lower),white var(--copy-lower),white var(--copy-upper),#ffffff73 var(--copy-upper));
+  margin:0;cursor:ew-resize;filter:drop-shadow(0 1px 2px #140b0c70);
+  background:linear-gradient(white,white) center/1px 9px no-repeat,
+    var(--track) center/calc(100% - 16px) 3px no-repeat
+}
+.editPane.zoom-edit .sliders .fineRow input::-webkit-slider-thumb{
+  width:19px;height:19px;border-radius:50%;border:2px solid white;
+  background:#fffffff2;box-shadow:0 1px 4px #24131952
+}
+.editPane.zoom-edit .sliders .fineRow input:active::-webkit-slider-thumb{background:var(--wine)}
+.editPane.zoom-edit .sliders .fineRow input::-moz-range-thumb{
+  width:15px;height:15px;border:2px solid white;border-radius:50%;background:white
+}
+.editPane.zoom-edit.canvas-touch .sliders .fineRow :is(input,button,span,output),
+.editPane.zoom-edit:has(.hold.on) .sliders .fineRow :is(input,button,span,output),
+.editPane.zoom-edit.canvas-touch .head button,
+.editPane.zoom-edit:has(.hold.on) .head button{pointer-events:none}
+.editPane.zoom-edit.dragging .head,
+.editPane.zoom-edit:has(.hold.on) :is(.head,.sliders,.zoomDock){opacity:0}
+.editPane.zoom-edit .sliders:has(input:active) .fineRow:not(:has(input:active)){opacity:.42}
+.editPane.zoom-edit .sliders input:focus-visible{outline-offset:0;outline-color:#fff}
+.zoomDock,.zoomGroups{
+  display:grid;position:absolute;z-index:2;top:calc(var(--zt) + 56px);
+  left:var(--zl);right:var(--zr);gap:9px;max-width:430px;margin:auto;
+  padding:11px 12px;color:white;background:#22191dbc;border:1px solid #ffffff2b;
+  border-radius:24px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  user-select:none;-webkit-user-select:none
+}
+.zoomDock{max-height:calc(100% - var(--zt) - var(--zb) - 59px);overflow-y:auto;overscroll-behavior:contain}
+.zoomActions{display:grid;grid-template-columns:1fr 1fr 1.32fr;gap:6px}
+.zoomActions button{
+  font:500 14px var(--title);color:white;background:#ffffff19;min-height:42px;
+  padding:0 5px;box-shadow:none;border:0;border-radius:14px
+}
+.zoomActions #zoomSave{background:white;color:var(--wine);font-weight:650}
+.zoomActions button:disabled{opacity:.5}
+.zoomGroups{
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px;
+  max-height:calc(100% - var(--zt) - var(--zb) - 60px);
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  box-shadow:0 14px 58px #1407112b
+}
+.groups-open .sliders{visibility:hidden}
+.fine-top .zoomDock{top:auto;bottom:var(--zb)}
+.zoomParts{display:flex;gap:5px;min-width:0}
+.zoomParts button,.zoomGroups button{
+  min-width:0;padding:0 4px;min-height:42px;border:0;box-shadow:none;
+  border-radius:13px;font:500 14px var(--title);color:white;white-space:nowrap;background:none
+}
+.zoomGroups button{background:#ffffff13;min-height:44px}
+.zoomParts [data-zoom-part]{flex:0 0 54px;background:#ffffff21}
+.zoomStrip{
+  position:relative;display:flex;min-width:0;gap:2px;overflow-x:auto;
+  touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;
+  border-radius:13px;background:#ffffff13;
+  -webkit-mask-image:linear-gradient(to left,transparent,#000 13px);
+  mask-image:linear-gradient(to left,transparent,#000 13px);padding-right:13px
+}
+.zoomStrip::-webkit-scrollbar{display:none}
+.zoomStrip button{flex:0 0 max(60px,22%);touch-action:pan-x}
+:is(.zoomParts,.zoomGroups) button[aria-pressed=true]{font-weight:650;color:var(--wine);background:white}
+.zoomDock button:focus-visible,.zoomGroups button:focus-visible{outline:2px solid white;outline-offset:-3px}
+.zoomTools{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.zoomDock .zoomTools button{
+  background:#ffffff21;width:44px;min-width:44px;height:44px;min-height:44px;
+  border:0;box-shadow:none;border-radius:28px;color:white;font:500 14px/1.2 var(--title)
+}
+.zoomTools button:disabled{opacity:.45}
+.zoomTools :is(.hold,#revert){position:static!important;visibility:visible!important}
+.zoomTools .hold{width:auto!important;padding:0 12px;touch-action:none;-webkit-touch-callout:none}
+.zoomTools #editPan[aria-pressed=true],.zoomTools .hold.on{background:white;color:var(--wine)}
+.zoomTools .zoomStep{display:flex;align-items:center;background:#ffffff21;border-radius:32px}
+.zoomTools .zoomStep button{background:none;font-size:22px}
+.zoomTools output{min-width:39px;font:600 14px var(--title);text-align:center;font-variant-numeric:tabular-nums}
+.zoomHelp{color:#fff;opacity:.84;font:400 12px/1.5 var(--title);text-align:center}
+@media(max-width:365px){
+  .editPane.zoom-edit .sliders .fineRow{grid-template-columns:54px 36px minmax(0,1fr) 36px 32px}
+  .editPane.zoom-edit .sliders .fineRow :is(span,output){font-size:13px}
+  .zoomDock{padding-inline:8px}
+  .zoomDock .zoomTools button{min-width:38px;width:38px}
+  .zoomDock .zoomTools .hold{font-size:12px;padding-inline:7px}
+  .zoomTools output{min-width:32px;font-size:13px}
+  .editPane.zoom-edit .head .turn svg{display:none}
+  .editPane.zoom-edit .head #editFineToggle{padding:0;gap:3px}
+}
+@media(min-width:530px){
+  .editPane.zoom-edit .sliders::before{
+    inset:-25px max(-20px,calc(-1 * var(--zr))) max(-25px,calc(-1 * var(--zb))) max(-20px,calc(-1 * var(--zl)));
+    border-radius:32px;background:radial-gradient(ellipse,#1608104a,transparent 72%)
+  }
+}
+@media(orientation:landscape){
+  .zoomGroups{grid-template-columns:repeat(5,minmax(0,1fr));max-width:490px}
+  .editPane.zoom-edit .sliders,.editPane.zoom-edit.fine-top .sliders{
+    left:auto;right:var(--zr);top:auto;bottom:var(--zb);width:clamp(269px,43vw,445px)
+  }
+  .editPane.zoom-edit.fine-left .sliders{left:var(--zl);right:auto}
+  .zoom-edit .zoomDock{top:calc(var(--zt) + 54px);bottom:auto;left:var(--zl);right:auto;width:clamp(269px,43vw,410px)}
+  .zoom-edit.fine-left .zoomDock{right:var(--zr);left:auto}
+  .zoomDock .zoomTools button{width:38px;min-width:38px}
+  .zoomDock .zoomTools .hold{padding:0 8px;font-size:13px}
+  .zoomTools output{min-width:33px;font-size:13px}
+  .editPane.zoom-edit .sliders .fineRow{grid-template-columns:56px 38px minmax(0,1fr) 38px 34px}
+  .editPane.zoom-edit .sliders .fineRow :is(span,output){font-size:13px}
+}
+
+@media(orientation:portrait) and (min-width:370px){
+  .editPane.zoom-edit .sliders{max-width:min(460px,86vw)}
+  .editPane.zoom-edit .sliders::before{mask-image:linear-gradient(to right,transparent,#000 10% 90%,transparent)}
+}
+/* A transparent floating grip. Its touch target stays clear of every row. */
+#editFineMove{display:none}
+.editPane.zoom-edit.fine-open:not(.groups-open):not(.tools-open) #editFineMove{
+  display:flex;align-items:center;justify-content:center;position:absolute;left:0;top:0;
+  width:76px;min-width:0;height:34px;min-height:0;z-index:2;touch-action:none;cursor:grab;
+  padding:0;margin:0;border:0;background:none;box-shadow:none;scroll-margin-bottom:var(--zb);
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:opacity .1s
+}
+#editFineMove::before{
+  content:"";width:37px;height:4px;background:#ffffffe0;box-shadow:0 1px 5px #1b0c0ca6,0 0 1px #1b0c0c88;
+  border-radius:8px
+}
+#editFineMove[data-moved]::before{width:33px;border-inline:3px solid #f0c3ae}
+#editFineMove:active{cursor:grabbing}
+#editFineMove:active::before{background:#fff;width:46px}
+.zoom-edit.canvas-touch #editFineMove,.zoom-edit:has(.hold.on) #editFineMove{pointer-events:none;opacity:0}
+.editPane .fineRow[data-unavailable] :is(input,button,output){opacity:.24;pointer-events:none}
+.editPane .fineRow[data-unavailable]{position:relative}
+.editPane .fineRow[data-unavailable]::after{
+  content:attr(data-reason);position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font:550 12px/22px var(--title);padding-inline:8px;border-radius:12px;background:var(--paper,#fffaf5);
+  color:var(--wine);pointer-events:none
+}
+.editPane.zoom-edit .fineRow[data-unavailable]::after{background:#21171494;color:white}
+.editPane.zoom-edit .fineRow[data-unavailable] input{visibility:hidden}
+.editPane.zoom-edit:not(.canvas-touch):not(:has(.hold.on)) .sliders .fineRow[data-unavailable]{
+  pointer-events:auto;touch-action:none
+}
+.editPane.zoom-edit .sliders[style*="translate3d"]::before{
+  inset:-24px -12px;
+  background:linear-gradient(transparent,#1b121528 20% 80%,transparent);
+  mask-image:linear-gradient(to right,transparent,#000 12% 88%,transparent)
+}
+.editPane.zoom-edit #editor[data-fade="left"]{mask-image:linear-gradient(to right,transparent,#000 7%)}
+.editPane.zoom-edit #editor[data-fade="right"]{mask-image:linear-gradient(to left,transparent,#000 7%)}
+.editPane.zoom-edit #editor[data-fade="both"]{mask-image:linear-gradient(to right,transparent,#000 7% 93%,transparent)}
+.zoomDock{grid-template-columns:minmax(0,1fr)}
+.zoomTools,.zoomStep{min-width:0}
+@media(orientation:landscape) and (max-width:690px){
+  .zoom-edit .zoomDock{padding-inline:7px}
+  .zoomDock .zoomTools button{min-width:36px;width:36px;padding:0}
+  .zoomDock .zoomTools .hold{font-size:12px;padding-inline:6px;white-space:nowrap}
+  .zoomTools output{min-width:31px}
+}

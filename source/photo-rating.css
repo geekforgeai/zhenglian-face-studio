@@ -1,0 +1,33 @@
+#myFrame #myRating{position:absolute;display:flex;top:10px;right:10px;min-height:35px;align-items:center;gap:6px;padding:1px 11px;color:white;background:#311c20c9;backdrop-filter:blur(14px);border:1px solid #ffffff33;font-size:12px;line-height:1.1;font-variant-numeric:tabular-nums}
+#myFrame #myRating[hidden],#myReport #ratingBest[hidden]{display:none}
+#ratingValue{font-size:16px;font-weight:700}
+#myRating i{font:18px/1 system-ui;color:#fff5e4}
+#ratingChange{color:#ffe2ac;font-weight:700}
+#ratingChange:empty{display:none}
+#myRating[data-direction=down] #ratingChange{color:#ffc6c5}
+#myFrame #myLens{z-index:2}
+#myReport{width:min(370px,94vw);padding:21px;overflow-y:auto;max-height:90dvh;box-shadow:0 24px 54px #35152730;font-variant-numeric:tabular-nums}
+#myReport .myRow{justify-content:space-between}
+#myReport #ratingClose{width:38px;min-height:38px;background:#fff;color:#53323a;font-size:23px}
+#ratingTitle{margin:0;font-size:22px}
+#ratingHeadline{display:flex;align-items:baseline;justify-content:center;gap:8px;color:#ffefe5;background:linear-gradient(115deg,#47222e,#822d46);border-radius:16px;padding:18px 6px;margin:14px 0 20px;font-size:13px}
+#ratingHeadline strong{font-size:26px;color:white}
+#ratingHeadline b{font-size:15px;color:#ffdb9f}
+#ratingRows>div{display:grid;align-items:baseline;grid-template-columns:1fr auto 44px 31px;gap:6px 3px;font-size:14px;margin-bottom:16px}
+#ratingRows span,#ratingRows small{color:var(--muted);font-size:13px}
+#ratingRows strong{text-align:right;color:var(--wine);font-size:16px}
+#ratingRows>div>div{grid-column:1/-1;height:6px;background:#ebded6;border-radius:4px}
+#ratingRows i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#c27b54,#792544)}
+#myReport p{margin:10px 0 0;font-size:14px;line-height:1.6}
+#myReport .ratingNote{color:var(--muted);font-size:12px}
+#myReport #ratingBest{width:100%;margin-top:14px}
+#myLooks #myStrength{--track:linear-gradient(90deg,transparent calc(66.67% - 1px),#fff calc(66.67% - 1px) calc(66.67% + 1px),transparent calc(66.67% + 1px)),linear-gradient(90deg,#a66954,var(--wine) min(var(--hi),66.67%),#c77b2e min(var(--hi),66.67%) var(--hi),#eaded6 var(--hi) 100%)}
+#myLooks.boost #myPercent{color:#9a5018}
+#myPercent{min-width:3.3em}
+@media(max-width:370px),(max-height:420px){
+ #myFrame #myRating{top:7px;right:6px;padding:0 8px;gap:4px;min-height:33px}
+ #myFrame #myZoom{top:7px;left:6px;min-height:33px;padding:0 8px}
+ #myReport{padding:16px}
+ #ratingHeadline{gap:6px;font-size:12px}#ratingHeadline strong{font-size:22px}
+ #myLookInfo{font-size:11px}
+}

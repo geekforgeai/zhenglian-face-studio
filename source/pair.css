@@ -1,0 +1,54 @@
+/* The active format is visible even when the two pictures are zoomed in. */
+#homeSpot .spot-heading{grid-template-columns:minmax(0,1fr) auto;align-items:center;max-width:520px;column-gap:4px}
+#homeSpot .spot-title{text-align:left;justify-content:start;white-space:nowrap}
+#homeSpot .spot-hint{grid-column:1/-1;grid-row:2;text-align:left}
+.spot-mode-switch{grid-row:1;grid-column:2;gap:5px;min-height:37px;color:var(--wine);border:1px solid #d9bfc0;background:#fffcf8;border-radius:24px;padding:0 13px;font-size:14px;font-weight:600}
+.spot-mode-switch svg{width:17px}
+#homeSpot [data-spot-mode=pair] .spot-mode-switch{background:#f4e9e7}
+#homeSpot .spot-game[data-spot-rank] .spot-title{font-size:clamp(18px,5.6vw,26px)}
+#homeSpot .spot-game[data-spot-rank] .spot-title svg{margin:0}
+.spot-twin{display:contents}
+#homeSpot .spot-twin .spot-reference,.spot-game:not([data-spot-state=play]) .spot-zoom,
+#homeSpot [data-spot-mode=pair] .spot-record{display:none}
+#homeSpot [data-spot-mode=pair][data-spot-state=play] .spot-twin{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-column:1;
+  width:100%;max-width:560px;align-items:center
+}
+#homeSpot [data-spot-state=play] .spot-twin .spot-frame{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;max-width:none;grid-column:auto;grid-row:auto;
+  aspect-ratio:var(--crop, .71);border-radius:15px;
+  box-shadow:0 0 0 2px #fff,0 0 0 3px #dec6b6,0 5px 12px #6b402a10
+}
+#homeSpot [data-spot-state=play] .spot-twin .spot-frame::after{
+  content:attr(data-label);position:absolute;pointer-events:none;top:7px;left:7px;
+  color:#fff;line-height:1.4;background:#39212ab0;border-radius:16px;font-size:12px;padding:4px 10px
+}
+#homeSpot [data-spot-state=play] .spot-twin .spot-frame:not(.spot-reference)::after{background:#79253de6}
+.spot-plane{position:relative;width:100%;flex:none}
+[data-spot-state=play] .spot-plane{width:calc(100% / var(--crop))}
+#homeSpot .spot-twin.magnified canvas{touch-action:none;cursor:move}
+#homeSpot .spot-twin.magnified .spot-frame::after{display:none}
+#homeSpot [data-spot-mode=pair][data-spot-state=play] .spot-foot{grid-template-columns:1fr 1fr}
+#homeSpot .spot-zoom{color:var(--wine);border-color:#ceb6ac;font-weight:600}
+#homeSpot .spot-zoom[aria-pressed=true]{background:var(--wine);color:white}
+@media(max-width:420px){
+  #homeSpot .spot-game[data-spot-rank] .spot-title svg{display:none}
+  .spot-mode-switch{padding-inline:10px;font-size:13px}
+}
+@media(max-width:360px){
+  .spot-mode-switch{padding-inline:8px;gap:4px;min-height:34px}
+  #homeSpot [data-spot-mode=pair] .spot-tiers button{font-size:12px}
+}
+@media(min-width:881px){
+  #homeSpot [data-spot-mode=pair][data-spot-state=play] :is(.spot-foot,.spot-tiers){max-width:none}
+  #homeSpot .spot-heading{max-width:clamp(275px,calc(100dvh - 399px),520px)}
+  #homeSpot [data-spot-mode=pair][data-spot-state=play] .spot-heading{max-width:none}
+  #homeSpot [data-spot-mode=pair][data-spot-state=play] .spot-twin{max-width:clamp(350px,calc(142dvh - 560px),560px)}
+}
+@media(max-height:560px) and (min-aspect-ratio:6/5){
+  #homeSpot [data-spot-mode=pair][data-spot-state=play] .spot-twin{grid-row:1/4;align-self:center}
+  #homeSpot .spot-game[data-spot-rank] .spot-title{font-size:18px}
+  #homeSpot .spot-game[data-spot-rank] .spot-title svg{display:none}
+  .spot-mode-switch{min-height:32px;font-size:12px;padding-inline:7px}
+}

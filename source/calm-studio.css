@@ -1,0 +1,297 @@
+/* Secondary surfaces only. The studio mast and the game hub share the main theme. */
+#runway,.pane:is(.assessment,.booklet,.pair,:has(#portrait)),#gallery {
+  --soft:#f0eeec; --blush:#f4e8ec;
+  font-variant-numeric:tabular-nums;
+}
+:is(#runway,#gallery,.pane.pair) .like{color:var(--ink);top:2px;right:2px}
+:is(#runway,#gallery,.pane.pair) .like:before{background:#ffffffe6;box-shadow:none}
+:is(#runway,#gallery,.pane.pair) .like.liked svg{color:var(--wine);fill:var(--wine)}
+:is(#runway,#gallery,.pane.pair) .like svg{width:17px}
+#gallery header,.pane:is(.assessment,.booklet,.pair,:has(#portrait)) .head{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;
+  border:0;min-height:60px;margin:0 auto 12px;color:var(--ink)
+}
+#gallery header{min-height:calc(60px + env(safe-area-inset-top));margin:0}
+:is(#gallery header,.pane:is(.assessment,.booklet,.pair,:has(#portrait)) .head) b{font:600 17px/1.2 var(--title);letter-spacing:0}
+:is(#gallery header,.pane:is(.assessment,.booklet,.pair,:has(#portrait)) .head) .back{justify-self:start;min-width:44px;color:var(--wine);font-size:15px;gap:2px}
+:is(#gallery header,.pane:is(.assessment,.booklet,.pair,:has(#portrait)) .head)>:last-child{justify-self:end;min-width:0;font:500 14px/1.2 var(--title);color:var(--wine)}
+:is(#gallery,.pane:is(.booklet,.pair,:has(#portrait))) .turn,#runway .turn{min-height:44px;border:0;padding:0 4px;background:none;color:var(--wine);font-weight:500}
+:is(#runway,#gallery,.pane:is(.assessment,.booklet,.pair,:has(#portrait))) :is(h1,h2,h3){letter-spacing:0;font-family:var(--title)}
+
+/* Classic and blind voting */
+#studio:is([data-mode=classic],[data-mode=blind]) .layout{display:block;margin:0 auto;max-width:580px}
+#studio:is([data-mode=classic],[data-mode=blind]) .calmNav{max-width:580px}
+#runway{max-width:580px;margin-inline:auto}
+#runway :is(.matchTitle,.blindTitle){position:relative;justify-content:center;margin:clamp(18px,5dvh,50px) auto 12px;min-height:38px}
+#runway[data-phase] :is(.matchTitle,.blindTitle) h1{font-size:clamp(23px,6.8vw,30px);font-weight:700;line-height:1.35;color:var(--ink);text-align:center}
+#runway .blindTitle>span{position:absolute;right:0;color:var(--muted);font-size:13px}
+#runway .blindTitle>span b{font:600 14px var(--title)}
+#runway .blindTitle .blindAward{background:var(--blush);color:var(--wine);box-shadow:none;border:0}
+#runway .blindAward svg{color:inherit;fill:none}
+#runway :is(.roundLine,.blindRule){min-height:44px;margin:0 2px 10px;font-size:14px;color:var(--muted)}
+#runway :is(.roundLine,.blindRule) :is(svg,.defender){color:var(--wine)}
+#runway .blindRule em,#runway .lockTag{background:var(--soft);color:var(--muted);padding:5px 10px}
+#runway .blindRule .spent{color:var(--muted)}
+#runway .blindTrack::after{background:linear-gradient(90deg,var(--wine) var(--done),#e4dfe1 var(--done))}
+#runway .blindTrack.closeGoal small{color:var(--wine)}
+#runway :is(.duo,.confirmChoices){gap:9px}
+#runway .duo article{box-shadow:none;border-radius:22px}
+#runway .duo .ballot{padding:0;color:white;background:#eae7e6}
+#runway .ballot canvas:not([data-alternate]),.pane.pair .arena canvas{
+  aspect-ratio:1/1.72;max-height:min(48dvh,455px);object-fit:cover;object-position:55% 50%;mask:none;-webkit-mask:none
+}
+#runway .ballot canvas[data-alternate]{bottom:12px;right:9px;border:2px solid #fff;width:32%;box-shadow:none}
+#runway .duo .roleName{top:10px;left:9px;border:0;background:#251d21b3;color:white;font-size:12px;font-weight:500;padding:4px 8px}
+#runway .duo article.firstChoice:has([data-alternate]) .roleName{background:var(--wine);color:white}
+#runway .duo .overlayInfo{gap:0;padding:44px 12px 12px;background:linear-gradient(transparent,#1d151bb8);pointer-events:none}
+#runway .overlayInfo b{font-size:18px;font-weight:600;letter-spacing:0}
+#runway .overlayInfo span{display:none}
+#runway .overlayInfo b::after{background:#ffffffe6;color:var(--wine)}
+#runway .duo article.firstChoice:after{content:"";position:absolute;inset:0;border-radius:inherit;border:2.5px solid var(--wine);pointer-events:none}
+#runway .meter,#runway .blindSteps{margin:22px 4px}
+#runway .meter{color:var(--muted);font-size:13px}
+#runway .meter b{font-weight:500}
+#runway .meter i,#runway .blindSteps i{height:3px}
+#runway .meter i:not(.now,.passed),#runway .blindSteps i:not(.now,.held,.miss,.start){background:#e4dfe1}
+#runway .blindSteps .start,#runway .blindSteps .now,#runway .meter i.now{background:#c999a8}
+#runway .blindSteps .miss{background:repeating-linear-gradient(120deg,#ada5a9 0 4px,transparent 4px 6px)}
+#runway .roundFoot{margin-top:clamp(14px,4dvh,40px);gap:4px;color:var(--muted)}
+#runway .roundFoot button{font-size:14px;min-height:44px}
+#runway .roundFoot button:last-child{color:var(--wine)}
+#runway :is(.blindTip,.decisionNote){margin:14px 0;color:var(--muted);font-size:13px}
+#runway .confirmChoices{margin-top:12px}
+
+/* The blind round needs every pixel of the 2:1 clue. Stack on narrow screens. */
+:is(#runway,.assessment) .blindCard{
+  display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 44px;align-items:center;
+  border-radius:20px;box-shadow:0 0 0 1px #2216220c;background:#fff;aspect-ratio:auto;color:var(--ink)
+}
+:is(#runway,.assessment) :is(.foil,.blindCard):before,:is(#runway,.assessment) :is(.foil,.blindCard):after{content:none}
+:is(#runway,.assessment) .blindCard canvas{grid-column:1/-1;grid-row:1;box-shadow:none}
+:is(#runway,.assessment) .foil{padding:0 16px;font:600 16px var(--title);color:var(--ink)}
+:is(#runway,.assessment) .pickText{padding:0 14px;justify-content:end;letter-spacing:0;font-size:14px;color:var(--wine)}
+:is(#runway,.assessment) .pickText svg{color:inherit;width:14px}
+#runway .mysteries,.assessment .examPair:has(.blindCard){
+  grid-template-columns:minmax(0,1fr);gap:14px;margin-inline:auto;
+  max-width:clamp(260px,calc(100dvh - 365px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),460px)
+}
+
+/* The source profiles face right. Keep the nose inside portrait crops. */
+#runway .ballot canvas[data-profile]:not([data-alternate]),
+:is(#gallery #grid,.pane.pair .arena,.assessment .reviewPhoto) canvas[data-profile],
+.booklet .workCompare.paired[data-profile] canvas{object-position:right center}
+
+/* End of a set */
+#runway:is([data-phase=winner],[data-phase=podium]) :is(.matchTitle,.blindTitle){margin-top:clamp(8px,2dvh,20px)}
+#runway .winnerBanner{background:transparent;box-shadow:none;color:var(--ink);border-radius:0;gap:0;margin:18px 0}
+#runway .winnerBanner:after{content:none}
+#runway .winnerBanner .crownPhoto{border-radius:22px}
+#runway .crownPhoto .photo{mask:none;-webkit-mask:none}
+#runway .winnerBanner .like{left:auto}
+@media(min-height:740px) and (max-width:550px){
+  #runway .winnerBanner .crownPhoto canvas{aspect-ratio:1/1.26}
+  #runway .winnerBanner .crownPhoto canvas[data-profile]{object-position:right center}
+  #runway:is([data-phase=winner],[data-phase=podium]) :is(.matchTitle,.blindTitle){margin:4dvh auto 3dvh}
+  #runway .winnerBanner+.recap{margin:3dvh 0}
+}
+#runway .verdict{padding:0 0 0 6px;gap:6px}
+#runway .verdict :is(h2,strong),#runway.blind .verdict h2{font:650 clamp(24px,7vw,36px)/1.25 var(--title);letter-spacing:0}
+#runway .verdict h2 i{font-style:normal;color:var(--muted)}
+#runway .verdict :is(small,span),#runway.blind .verdict span{color:var(--muted);letter-spacing:0;font-size:13px}
+#runway .verdict>svg,#runway .recap b{color:var(--wine)}
+#runway .verdict .turn{background:var(--soft);border:0;border-radius:24px;padding-inline:14px;margin-top:6px}
+#runway .crownName{font-size:13px;color:white;background:linear-gradient(transparent,#1d151bc4)}
+#runway .crownName svg{color:white}
+#runway .recap{margin:18px 0;color:var(--muted)}
+#runway .recap canvas{border:0;box-shadow:none}
+#runway .revengeBtn{background:var(--blush);color:var(--wine);border:0;border-radius:26px}
+#runway .revengeBtn small{color:inherit}
+#runway .nextFour{justify-content:center;gap:10px;padding-block:8px}
+#runway .nextFour>span:nth-child(2){flex:none}
+#runway .onDeck canvas{width:31px}
+#runway .recents button{background:none;padding:4px 0}
+#runway .recents b{color:var(--ink)}
+#runway .blindStats b{color:var(--ink);font-size:15px}
+#runway[data-phase=podium] .roundFoot{margin-top:8px}
+
+/* Gallery and portrait */
+#gallery .hero{padding:5px 0 7px;align-items:center}
+#gallery .hero h1,#gallery footer,#gallery:has(#duel[hidden]) .serial{display:none}
+#gallery .hero:has(#duel[hidden]) h1{display:block;font-size:16px;font-weight:500}
+#gallery .serial{font:500 13px var(--title);color:var(--muted);letter-spacing:0}
+#gallery #duel{padding:0 15px;min-height:44px;color:var(--wine);font-size:14px;gap:6px;background:var(--blush);box-shadow:none}
+#gallery #duel svg{color:inherit;width:16px}
+#gallery #duel span{display:flex;align-items:center;gap:8px}
+#gallery #duel small{font-size:12px;font-weight:400;color:inherit}
+#gallery #bar{border:0;gap:8px;top:0;padding:5px 0;background:var(--paper)}
+#gallery #bar nav,.booklet .workModes{display:grid;grid-template-columns:repeat(3,1fr);flex:1;padding:3px;gap:2px;border-radius:14px;background:var(--soft)}
+#gallery #bar nav button,.booklet .workModes button{font-size:14px;min-height:38px;gap:4px;border-radius:11px;color:var(--muted)}
+#gallery nav button:after{display:none}
+#gallery #bar nav button[aria-pressed=true],.booklet .workModes button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px #24162214}
+#gallery nav small{font:500 12px var(--title);color:var(--muted)}
+#gallery nav button:not([data-filter=L]) small{display:none}
+#gallery #tools{padding:0 0 12px;gap:8px}
+#gallery #ranges{overflow:auto;scrollbar-width:none}
+#gallery #ranges button{border-radius:20px;min-height:42px;font-size:14px;padding:0 9px;color:var(--muted)}
+#gallery #ranges button[aria-pressed=true]{background:none;color:var(--wine);font-weight:700}
+#gallery #total{color:var(--muted);margin-left:0}
+#gallery #total:before{content:none}
+#gallery #searchBox{background:var(--soft);border:0;min-height:39px;border-radius:13px}
+#gallery #searchBox svg{color:var(--muted)}
+#gallery #search{font-size:16px}
+#gallery #search::placeholder{font-size:14px}
+#gallery #grid{gap:18px 10px}
+#gallery #grid .photo{border-radius:20px}
+#gallery #grid canvas{aspect-ratio:1/1.18}
+#gallery #grid .meta{align-items:center;flex-direction:row;gap:2px;padding:7px 2px 0}
+#gallery #grid .meta b{font-size:16px;letter-spacing:0}
+#gallery #grid .number,.arena .meta .number{display:none}
+#gallery #grid .meta>span{font-size:12px}
+#gallery #up{background:#fff;color:var(--wine)}
+.pane:has(#portrait){max-width:600px}
+.pane:has(#portrait) .stage{max-width:min(100%,58dvh,530px)}
+.pane:has(#portrait) .photo,.pane.pair .photo{border-radius:23px}
+.pane:has(#portrait) .strip{margin:15px 0}
+.pane:has(#portrait) .strip button{background:var(--soft);border-radius:50%}
+.pane:has(#portrait) .strip h2{font:600 23px var(--title)}
+.pane:has(#portrait) .portraitGames button,.pane.booklet .actions+.actions button,.pane.pair .actions+.actions button{background:none;font-size:14px}
+.pane.pair{max-width:630px}
+.pane.pair .arena{gap:9px;margin:20px 0 8px}
+.pane.pair .arena .meta b{letter-spacing:0}
+.pane.pair .arena+.subtext{display:none}
+.pane.pair .progress{height:3px;background:#e4dfe1}
+.pane.pair .eyebrow{margin:clamp(6px,2dvh,25px) 0 0;font:500 14px var(--title);color:var(--muted);letter-spacing:0}
+.pane.pair .stage .eyebrow{display:none}
+.pane.pair .stage{max-width:min(100%,52dvh,480px)}
+
+/* Works, taste, backup details */
+.booklet .collectionGrid,.booklet .shortlist{gap:16px 9px}
+.booklet .collectionGrid canvas,.booklet .shortlist canvas{aspect-ratio:1/1.12;border-radius:17px}
+.booklet .blank{min-height:min(48dvh,460px);gap:15px}
+.booklet .blank svg{color:var(--wine)}
+.booklet .blank p{font-size:14px;text-align:center;margin:0 0 10px;line-height:1.7}
+.booklet .blank button{min-width:min(100%,234px)}
+.booklet .workCompare{border-radius:23px}
+.booklet .workCompare.paired{border-radius:0;gap:8px}
+.booklet .workCompare.paired canvas{border-radius:18px;aspect-ratio:1/1.38}
+.booklet .workModes{grid-template-columns:1fr 1.4fr 1fr 1fr}
+.booklet .personal span{background:var(--soft);color:var(--muted)}
+.booklet .personal b{font:600 25px/1.5 var(--title)}
+.booklet .taste h2{margin:22px 0 16px;font-size:24px}
+.booklet .taste h3{font-size:18px}
+.studioNote{color:var(--muted);font-size:13px;line-height:1.8;margin:12px 0}
+.studioNote summary{cursor:pointer;padding:10px 0}
+.booklet .studioNote{text-align:center}
+.booklet #collection+.actions button{font-size:14px;font-weight:500}
+.pane.booklet .actions+.actions button{font-weight:500}
+.assessment .resultRow+.studioNote{margin:-6px 0 5px}
+.assessment .resultRow+.studioNote summary{padding:4px 0 8px}
+
+/* Recognition, replay and personal report */
+.assessment .examTitle,.assessment .revengeIntro{background:none;color:var(--ink);padding:0;margin:22px 0 14px;box-shadow:none}
+.assessment .examTitle small,.assessment .revengeIntro small{color:var(--wine);letter-spacing:0;font-weight:500}
+.assessment :is(.examTitle,.revengeIntro) h2{font-size:clamp(22px,6.2vw,28px);margin:5px 0 4px}
+.assessment p,.assessment .revengeIntro p{color:var(--muted);line-height:1.6}
+.assessment .examSteps{margin:15px 0 20px}
+.assessment .examSteps i{height:3px}
+.assessment .examSteps .active{background:#c999a8}
+.assessment .learnPhoto,.assessment[data-revenge] .learnPhoto{max-width:min(100%,52dvh,470px)}
+.assessment .learnPhoto canvas{box-shadow:none}
+.assessment .learnPhoto canvas+canvas{width:27%;border-color:#fff}
+.assessment .examPair,.assessment[data-revenge] .examPair{margin-block:16px 0;gap:10px}
+.assessment .reviewPhoto{background:white;color:var(--ink);border-radius:20px;border:2px solid transparent}
+.assessment .reviewPhoto.answer{border-color:var(--wine);background:var(--blush);color:var(--wine)}
+.assessment .reviewPhoto canvas:first-child{aspect-ratio:1/1.36;max-height:33dvh}
+.assessment .reviewPhoto .detailStrip{border-block:0}
+.assessment .reviewPhoto b{font-size:16px}
+.assessment .examHero{background:white;color:var(--ink);padding:19px 10px;box-shadow:0 0 0 1px #2216220c}
+.assessment .examHero :is(small,p),.assessment .numbers span{color:var(--muted)}
+.assessment .examHero .examSteps .ok{background:var(--wine)}
+.assessment .examHero .examSteps .wrong{background:repeating-linear-gradient(120deg,#ada5a9 0 4px,transparent 4px 6px)}
+.assessment .numbers b,.assessment .week b{font:600 clamp(21px,6vw,28px)/1.4 var(--title);color:var(--wine)}
+.assessment .week b{font-size:18px;color:inherit}
+.assessment .medals span{border:0;background:var(--soft);color:var(--muted)}
+.assessment .medals .lit,.assessment .examLine em,.assessment .recheck .duo>div.elected,.assessment .revengeLink{background:var(--blush);color:var(--wine);border-color:var(--wine)}
+.assessment .examLine em.ok{color:#38644b;background:#e7f1e8}
+.assessment .examLine b span{display:block;font-size:12px;font-weight:400}
+.assessment .revengeLink{border:0;border-radius:22px;min-height:44px}
+.assessment .week span,.assessment .recheck .duo>div,.assessment .revengeResult{background:var(--soft);color:var(--muted)}
+.assessment .week .complete{background:var(--wine);color:white}
+.assessment section{margin-top:18px;padding:12px 14px 14px;background:white;border:0;border-radius:21px;box-shadow:0 0 0 1px #2216220c}
+.assessment .head+section{margin-top:4px}
+.assessment h3{font:600 18px/1.5 var(--title);letter-spacing:0}
+.assessment .resultRow{min-height:46px}
+.assessment .resultRow+.resultRow{border-top:1px solid var(--line)}
+.assessment :is(.textBtn,.focusLink,.partRow){font-size:14px;font-weight:500}
+.assessment .partRow i{background:var(--soft)}
+.assessment .partRow u{background:var(--wine)}
+.assessment .flip-rank,.assessment .king-quiz,.assessment .king-recap{
+  border:0;background:var(--soft);color:var(--ink);box-shadow:none;border-radius:14px;padding:12px
+}
+.assessment .flip-rank svg,.assessment .king-quiz strong,.assessment .king-recap strong{color:var(--wine)}
+.assessment .king-quiz span,.assessment .king-recap span,.assessment .king-recap small,.assessment .flip-rank span{color:var(--muted)}
+.assessment .flip-rank i{background:#e4dfe1}
+.assessment .flip-rank em{background:var(--wine)}
+.assessment .md-entry{border:0;background:var(--blush);color:var(--wine);box-shadow:none;border-radius:14px;padding-inline:12px}
+.assessment .md-gem{display:none}
+.assessment .md-entry small{color:var(--muted)}
+.assessment .md-entry strong{font-size:14px;font-weight:500}
+.assessment .examHero small{text-wrap:balance}
+.assessment .examHero p{font-size:13px}
+.assessment .examHero+section{margin-top:12px}
+@media(max-width:780px){
+  #gallery #tools{display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+  #gallery #ranges{grid-column:1/-1}
+  #gallery #ranges button{padding:0 5px}
+  #gallery #searchBox{width:100%}
+}
+@media(max-width:440px){
+  .booklet .collectionGrid,.booklet .shortlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #gallery:not(:has(#duel[hidden])) .hero>div{display:none}
+  #gallery #duel{flex:1}
+}
+@media(max-width:380px){
+  #runway .blindTitle{justify-content:start}
+  #runway .roundFoot button,#runway .confirmChoices button,#runway :is(.roundLine,.blindRule){font-size:13px}
+  #runway .duo .roleName{padding-inline:6px;left:6px;font-size:11px}
+  #gallery #bar{gap:4px}
+  #gallery #bar nav button,#gallery #ranges button{font-size:13px;min-width:40px}
+  .assessment section{padding:10px}
+  .assessment .examLine{gap:6px}
+  .assessment .revengeIntro{margin-block:10px}
+  .pane:is(.booklet,.assessment,.pair,:has(#portrait)) :is(.primary,.secondary){font-size:14px;padding-inline:10px}
+}
+@media(max-height:730px){
+  #runway :is(.matchTitle,.blindTitle){margin:10px 0 4px}
+  #runway :is(.roundLine,.blindRule){margin-bottom:6px}
+  #runway :is(.meter,.blindSteps){margin:14px 4px}
+  #runway .roundFoot{margin-top:8px}
+  #runway .ballot canvas:not([data-alternate]),.pane.pair .arena canvas{max-height:42dvh}
+  #runway .winnerBanner{margin-top:9px}
+  #runway .recap{margin:12px 0}
+  .assessment .examTitle,.assessment .revengeIntro{margin:9px 0 10px}
+  .assessment .examSteps{margin:9px 0 12px}
+  .assessment .examNext{margin-top:12px}
+  .assessment .examPair,.assessment[data-revenge] .examPair{margin-block:9px 0}
+  .assessment .learnPhoto,.assessment[data-revenge] .learnPhoto{max-width:min(100%,44dvh)}
+  .assessment .reviewPhoto canvas:first-child{max-height:30dvh}
+  .pane:is(.assessment,.booklet,.pair,:has(#portrait)) .head{min-height:52px;margin-bottom:6px}
+  .pane:is(.booklet,.assessment,.pair,:has(#portrait)) :is(.primary,.secondary){min-height:44px}
+}
+@media(max-height:620px){
+  #runway .winnerBanner{max-width:312px;margin-inline:auto}
+  #runway .mysteries,.assessment .examPair:has(.blindCard){gap:8px;max-width:238px}
+  #runway .blindTip{margin:8px 0 0}
+  #runway .blindSteps{margin-block:11px}
+  .assessment[data-revenge] .examPair:has(.reviewPhoto){max-width:258px}
+  .assessment[data-revenge] .reviewPhoto{padding-bottom:6px}
+  .assessment[data-revenge] .reviewPhoto .detailStrip{margin-bottom:5px}
+  #runway .blindRule{min-height:32px}
+  #runway .roundFoot button{font-size:12px}
+  .assessment .reviewPhoto canvas:first-child{aspect-ratio:1/1.12}
+  .assessment .examPair:has(.reviewPhoto){max-width:290px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #runway .mysteries,.assessment .examPair:has(.blindCard){grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}
+  #runway .ballot canvas:not([data-alternate]),.pane.pair .arena canvas{max-height:none;aspect-ratio:1}
+}

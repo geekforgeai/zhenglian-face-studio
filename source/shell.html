@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf8"><title>正脸挺好的 · V3.23 自然精塑版</title><link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.5C9 18 2 13.6 2 7.9 2 2 9.4 1.1 12 6.1 14.6 1.1 22 2 22 7.9c0 5.7-7 10.1-10 12.6Z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="star" viewBox="0 0 28 28"><path d="M14 0Q15.2 12.4 27 14 15.2 15.2 14 28 12.7 15.3 1 14 12.7 12.6 14 0Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="face-icon" viewBox="0 0 24 24"><path d="M8 21C9 18 4 16 4 10 4 0 18 0 18 9l2.4 3.9-2.6.9-.7 4.3c-.2 1.4-1.2 1.4-3.5 1.1V21M14 10h1"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9M9 4 4 9l5 5"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h2m4 0h12"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+<symbol id="mark" viewBox="0 0 36 42"><path d="M7 36c0-6 3-8 6-11C-1 5 20-3 28 8c2 3 .7 5 1 8l3 5-3 1-.3 4c.2 6-8 3-9 5l-1 6"/><path d="M8 20Q28 16 22 5M21 16q2 2 5-.4m-2 8h4"/><path fill="currentColor" stroke="none" d="M6 1Q7 7 12 7Q7 8 6 14Q5 8 0 7Q5 7 6 1"/></symbol>
+<symbol id="album" viewBox="0 0 24 24"><rect x="5" y="3" width="16" height="18" rx="3"/><path d="M2 7v11m6-1 3-4 2 2 2-3 3 5"/><circle cx="11" cy="8" r="1.4"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M21 10a9 9 0 0 0-16-4l-2 3m0-6v6h6m-6 5a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></symbol>
+<symbol id="crown" viewBox="0 0 24 24"><path d="m2 7 5 4 5-7 5 7 5-4-3 11H5ZM6 21h12"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="backward" viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M3 10h11c8 0 8 10 1 10h-3"/></symbol>
+  <symbol id="restore" viewBox="0 0 24 24"><path d="M3 5v6h6M3.8 10A8.5 8.5 0 1 1 5 17"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 1 1-12 0Zm0 2H2v2c0 3 2 5 5 5m11-7h4v2c0 3-2 5-5 5m-5 2v5m-5 2h10"/></symbol>
+  <symbol id="door" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-8H9v8H5a2 2 0 0 1-2-2Z"/></symbol>
+</svg>
+<noscript>请使用支持 JavaScript 的浏览器打开完整离线网页。</noscript>
+<main id="studio">
+  <div id="calmHead" class="calmNav">
+    <button type="button" class="calmGrid" aria-label="打开玩法" aria-haspopup="dialog" aria-controls="hub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+    <button type="button" id="calmTitle" disabled>正脸挺好的</button>
+    <button type="button" id="calmAction" hidden></button>
+  </div>
+  <div class="layout">
+    <div class="versus"><section id="homeSpot" aria-label="神颜找茬"></section><section id="runway" hidden></section></div>
+  </div>
+  <div id="memory" hidden>本地存档不可用，记录仅本次有效。关闭前可到作品集导出备份。</div>
+</main>
+<dialog id="hub" aria-label="玩法" data-tab="games">
+ <div class="hub-page">
+  <div class="hub-title"><h1>玩法</h1><button type="button" data-hub-close aria-label="关闭玩法">×</button></div>
+  <div class="hub-tabs" role="group" aria-label="切换分类">
+   <button data-hub-tab="games" aria-pressed="true">挑战</button><button data-hub-tab="make" aria-pressed="false">创作</button><button data-hub-tab="mine" aria-pressed="false">我的</button>
+  </div>
+  <div class="hub-list">
+   <div id="playModes" role="group" aria-label="玩法与人物"></div>
+   <button data-go="dozen">双图自选</button>
+   <button data-go="pair">只差一处</button>
+   <button data-go="single">单图找茬</button>
+   <div class="picks"><div id="insightNav"></div></div>
+   <button class="library" id="myPick" data-go="photo"><svg><use href="#camera"/></svg>上传照片</button>
+   <div id="modes"></div>
+   <button class="library" data-go="works"><svg><use href="#album"/></svg>作品集<span id="workCount"></span></button>
+   <button data-hub-rank>鉴定段位</button>
+   <button data-go="taste">我的偏好</button>
+  </div>
+  <button type="button" data-hub-close class="primary hub-resume">返回游戏</button>
+ </div>
+</dialog>
+<main id="gallery" class="wrap" hidden>
+<header><button class="back" data-go="home"><svg><use href="#arrow"/></svg>返回</button><b>神颜图鉴</b><button id="out"><svg><use href="#down"/></svg>导出</button></header>
+<div class="hero"><div><span class="serial">280 位　+　往期 28 位</span><h1>神颜图鉴</h1></div><button class="primary" id="duel"><svg><use href="#star"/></svg>淘汰赛</button></div>
+<div id="bar"><nav><button data-filter="F">女生 <small>140</small></button><button data-filter="M">男生 <small>140</small></button><button data-filter="L">收藏 <small id="count">0</small></button></nav><button class="turn" id="turn"></button></div>
+<div id="tools">
+<div id="ranges" aria-label="筛选人物"><button data-range="all">全库</button><button data-range="editors">精选</button><button data-range="new">新作</button><button data-range="C">中式</button><button data-range="J">日系</button><button data-range="K">韩系</button><button data-range="archive">往期</button></div><span id="total"></span>
+<label id="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 5 5"/></svg><input type="search" id="search" aria-label="查找编号、姓名或风格" placeholder="编号、姓名或风格" autocomplete="off" maxlength="32"></label>
+</div>
+<p id="savewarn" hidden>本次选择只能在当前页面保留，请在关闭前导出名单。</p>
+<div id="grid"></div>
+<button id="up" aria-label="回到顶部" hidden><svg><use href="#arrow"/></svg></button>
+<footer>点照片看大图或捏同款，点爱心收藏。分组依据创作风格。</footer>
+</main>
+<div id="overlay" hidden></div>
+<div id="challenge" hidden></div>
+/*PHOTO_HTML*/
+<div id="notice" role="status"></div>
+<!-- EMBEDDED PORTRAITS -->
+<script>/*ENGINE*/</script>
+<script>
+'use strict';
+const cast=/*FACES*/;
+const archive=/*ARCHIVE*/;
+const sheets=/*SHEETS*/;
+const rivals=/*RIVALS*/;
+/*APP*/
+;(()=>{
+/*PHOTO_JS*/
+})();
+</script>
+</body></html>
