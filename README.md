@@ -18,6 +18,14 @@
 
 </div>
 
+## 🌐 About (English)
+
+**Zhenglian Face Studio** is a browser-based portrait sculpting & spot-the-difference game featuring 308 characters. Sculpt faces with 60 fine-grained parameters across 20 groups, or play endless spot-the-difference challenges — fully offline, no server, no sign-up. Built with JavaScript, Canvas/WebGL and MediaPipe face landmarks.
+
+- ▶ Play online or download the offline build from the links above
+- 🛠️ Build: Python 3.12, standard library only — see the build section below
+- 📄 Code: PolyForm Noncommercial 1.0.0 (see LICENSE); character artwork is not covered by the code license
+
 ## 先玩一局
 
 用手机扫码打开全屏编辑器，或下载 Release 中的 ZIP，解压后用浏览器打开 HTML。离线版已包含全部人像和定位模型，首次打开也不依赖网络。
@@ -79,4 +87,4 @@ python tools/check_challenges.py
 
 自有代码按 [PolyForm Noncommercial 1.0.0](LICENSE) 公开，允许许可范围内的非商业使用、修改和分发。商业用途需另获授权。仓库采用公开源码的协作方式，保留非商业限制。
 
-人物图集、重塑底片及其截图不包含在代码许可中。MediaPipe 等组件遵循各自条款，详见[第三方组件与素材说明](THIRD_PARTY_NOTICES.md)。
+人物图集、重塑底片及其截图不包含在代码许可中。MediaPipe 等组件遵循各自条款，详见[第三方组件与素材说明](THIRD_PARTY_NOTICES.md)
