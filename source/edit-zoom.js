@@ -122,7 +122,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     ()=>!!(pointers.size||comparing||sliderTouch||gesture),()=>{
       placeControls();
       settle();
-    });
+    },settle);
   const swap=layout.swap;
   // Eye directions are screen-relative, independent of the model's own
   // left and right. Editing continues to use the existing paired channels.
@@ -140,12 +140,23 @@ function mountEditZoom(canvas,face,releaseComparison){
     eye*=-1;
     frame(selected,true);settle();
   };
+  // Reserve the edge and the lock just above it. A long fringe can sit
+  // almost on the eyebrows, so use each cut's measured depth.
+  function fringeStart(eyes,lips){
+    const edge=CastingRenderer.fringeFocus(face);
+    return eyes+Math.min(edge,Math.max(-.68,edge-.25))*(lips-eyes);
+  }
   function placeControls(){
     // The stage itself never moves. Keep the controls on the opposite
     // edge from a tapped feature, including when the photo is panned.
     const low=['lips','chin','jaw'].includes(selected);
     const hit=gesture&&panelIndex===-1?gesture:null;
     let top=hit&&height?hit.y>height*(low ? .38 : .62):low;
+    if(!hit&&part==='face'&&height>width&&!overlaySide&&CastingRenderer.isFringe(face)){
+      const [a,b,,eyes,,,lips]=face.row;
+      const room=(fringeStart(eyes,lips)-2)*height/(b-a-4)-header.offsetHeight-34;
+      sliders.style.setProperty('--fringeRow',Math.max(36,Math.floor((room-8)/3))+'px');
+    }else sliders.style.removeProperty('--fringeRow');
     // On short phones a resting chin can coincide with the first range.
     // Move controls into forehead space without changing the camera scale.
     if(!hit&&part==='face'&&height>=width&&size&&!sliders.hidden){
@@ -273,7 +284,6 @@ function mountEditZoom(canvas,face,releaseComparison){
     const [lockX,lockY,bothEnds]=CastingRenderer.hairFocus(face,overlaySide);
     const ends=[(overlaySide?tx:cx)+lockX*u,(overlaySide?ty:eyes)+lockY*u];
     const [rx,ry]=CastingRenderer.hairRootFocus(face);
-    const fringe=CastingRenderer.isFringe(face);
     const points=overlaySide?{
       face:[tx-1.12*u,ty-.08*u],eyes:[tx-.53*u,ty-.59*u,3.15],
       nose:[tx-.19*u,ty-.16*u,2.85],lips:[tx-.22*u,ty+.44*u,2.65],
@@ -290,7 +300,7 @@ function mountEditZoom(canvas,face,releaseComparison){
       profile:[cx,nose,4.3],brows:[cx,eyes-.31*u,4.1],
       cheeks:[cx+.45*u,eyes+.35*u,4.3],forehead:[cx,eyes-.72*u,4.35],
       jaw:[cx+.45*u,lips+.16*u,4.3],hair:[cx,eyes-1.18*u],
-      hairline:[cx,eyes-(fringe?.68:1.04)*u,4.45],ear:[cx+1.24*u,eyes+.26*u,4.2],
+      hairline:[cx,eyes+CastingRenderer.fringeFocus(face)*u,4.45],ear:[cx+1.24*u,eyes+.26*u,4.2],
       ends,back:[cx,eyes-u],
       temple:[cx+.87*u,eyes-.40*u],temples:[cx+1.24*u,eyes-.61*u],
       roots:[cx+rx*u,eyes+ry*u],bridge:[cx,eyes+.15*u,3.15]
@@ -303,7 +313,7 @@ function mountEditZoom(canvas,face,releaseComparison){
   function settle(){
     if(!full||!width||!size||!tileWidth||sliders.hidden||layout.busy||
        comparing||sliderTouch||gesture||pointers.size)return;
-    const {cx,eyes,half,w,h,points}=landmarks();
+    const {cx,eyes,lips,half,w,h,points}=landmarks();
     const targets=[];
     function protect([a,b],pad=19){
       const sx=x+(a-2)*size/w,sy=y+(b-2)*size/h;
@@ -314,6 +324,10 @@ function mountEditZoom(canvas,face,releaseComparison){
     if(k==='face'){
       for(const name of ['chin','lips','nose'])protect(points[name],12);
       if(overlaySide)protect(points.eyes,12);
+      else if(CastingRenderer.isFringe(face)){
+        protect(points.hairline,18);
+        protect([cx,fringeStart(eyes,lips)],6);
+      }
     }else if(k==='hair'||k==='hairline'||k==='roots'){
       protect(points[k],23);
       protect(points.hairline,18);protect(points.hair,14);
@@ -322,8 +336,11 @@ function mountEditZoom(canvas,face,releaseComparison){
     }
     if(eyeRegion(k)||k==='face'&&!overlaySide){
       const line=k==='brows'?points.brows[1]:eyes;
+      // Match the camera's safety margin when parking a panel over a
+      // magnified eye. The first fine step must not reframe the picture.
+      const pad=layout.manual&&oneEye?56:18;
       for(const sign of oneEye?[eye]:[-1,1]){
-        for(const f of [.56,1,1.52])protect([cx+sign*f*half,line],18);
+        for(const f of [.56,1,1.52])protect([cx+sign*f*half,line],pad);
       }
     }
     layout.avoid(targets);
@@ -404,7 +421,9 @@ function mountEditZoom(canvas,face,releaseComparison){
       const eyeY=((overlaySide?ty-.55*u:eyes)-2)*edge/h;
       const chinY=(points.chin[1]-2)*edge/h;
       if(chinY>b.maxY-12){
-        portraitInset=Math.max(0,Math.min(height-22-chinY,b.top+b.h+21-eyeY));
+        const clearY=!overlaySide&&CastingRenderer.isFringe(face)
+          ?(fringeStart(eyes,eyes+u)-2)*edge/h-8:eyeY-21;
+        portraitInset=Math.max(0,Math.min(height-22-chinY,b.top+b.h-clearY));
         aimY=edge*centerY+portraitInset;
       }
     }

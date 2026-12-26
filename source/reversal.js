@@ -31,21 +31,28 @@ const Reversal = (() => {
       root.dataset.reversal = voted(value) ? 'picked' : done ? 'skip' : 'choose';
       votes.hidden = skip.hidden = prompt.hidden = done;
       for (const frame of frames) {
+        const side=frame.dataset.label[0];
+        frame.querySelector('canvas').setAttribute('aria-label',
+          side+' 图，'+(done?'轻点两图不同的位置':'选为原图，猜错不扣机会'));
         if (voted(value) && frame.dataset.label[0] === value) frame.dataset.rvChoice = value;
         else delete frame.dataset.rvChoice;
       }
     }
+    function choose(value) {
+      if (closed || root.dataset.reversal !== 'choose' || !(voted(value) || value==='skip')) return false;
+      if (!onPick(value)) return false;
+      sync(value);
+      return true;
+    }
     function pick(event) {
       const btn = event.target.closest('button[data-guess]');
-      if (!btn || closed || root.dataset.reversal !== 'choose') return;
-      const value = btn.dataset.guess;
-      if (onPick(value)) sync(value);
+      if (btn) choose(btn.dataset.guess);
     }
     votes.addEventListener('click',pick);
     skip.addEventListener('click',pick);
     sync(initial);
     return {
-      sync,
+      sync, choose,
       dispose() {
         if (closed) return;
         closed = true;

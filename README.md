@@ -2,11 +2,11 @@
 
 # 正脸挺好的
 
-**V3.24 · 极致精修版**
+**V3.25 · 精准交互版**
 
 在两张人像间找出细微差异，或试着只改五官和发型，把同一张脸捏出不同的气质。
 
-[全屏捏脸](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/?edit=full&v=324n)　·　[开始找茬](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
+[全屏捏脸](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/?edit=full&v=325n)　·　[开始找茬](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
 
 [![构建与回归测试](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml)
 [![代码许可](https://img.shields.io/badge/code-PolyForm_Noncommercial_1.0.0-783244)](LICENSE)
@@ -47,8 +47,10 @@
 | --- | --- |
 | 微调一个参数 | 按住圆点轻拖，小幅移动可逐格调整。大幅拖动覆盖完整行程，点轨道可跳转，± 键每次一格。 |
 | 看清眼尾 | 在眼睛、眼型或眉形组放大，空间不足时镜头聚焦一只眼。点「看右眼」或「看左眼」换边，双眼保持联动。 |
-| 让开被挡住的部位 | 拖白色横条移动面板，轻点恢复自动避让。双指在画面上平移时，松手保留取景。 |
-| 调整头发 | 长度跟随可见的发束，必要时自动切到侧脸。齐刘海可直接上下推拉边缘。 |
+| 让开被挡住的部位 | 拖白色横条移动面板，松手时会让开当前部位。轻点横条恢复自动位置。双指平移松手后保留取景。 |
+| 调整头发 | 在刘海中央贴近发梢处上下拖动。选择发长时，必要时自动切到能看清发束的侧脸。 |
+| 投票选原图 | 真假神颜关卡可以点照片或下方的 A、B 按钮，选完再找差异。猜错不扣找茬机会。 |
+| 核对每日分数 | 今日计分保留每关首次得分，重试过关可继续，重练五关不会覆盖计分。 |
 
 ## 在本地构建
 
@@ -73,12 +75,16 @@ python tools/smoke.py dist
 python tools/check_gestures.py
 python tools/check_precision_touch.py
 python tools/check_framing.py
+python tools/check_panel.py
+python tools/check_mobile_layout.py
 python tools/check_linkage.py
 python tools/check_hair_ui.py
+python tools/check_fringe.py
 python tools/check_hair_mesh.py --all
 python tools/check_hair_pixels.py --all
 python tools/check_hair_pixels.py --software-canvas
 python tools/check_challenges.py
+python tools/check_interactions.py
 ```
 
 [工程结构](docs/architecture.md) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md) · [报告问题](https://github.com/geekforgeai/zhenglian-face-studio/issues/new/choose)

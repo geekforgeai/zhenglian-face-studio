@@ -15,6 +15,10 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, editor, hair]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,19 +37,27 @@ jobs:
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chromium
       - name: Exercise the local game with network access disabled
+        if: matrix.suite == 'game'
         run: python tools/smoke.py dist
       - name: Check precision, gesture cancellation and framing
+        if: matrix.suite == 'editor'
         run: |
           python tools/check_gestures.py
           python tools/check_precision_touch.py
           python tools/check_framing.py
+          python tools/check_panel.py
+          python tools/check_mobile_layout.py
       - name: Check hair interaction, projected pixels and contour protection
+        if: matrix.suite == 'hair'
         run: |
           python tools/check_hair_ui.py
+          python tools/check_fringe.py
           python tools/check_hair_mesh.py --all
           python tools/check_hair_pixels.py --all
           python tools/check_hair_pixels.py --software-canvas
       - name: Check linked adjustments and game modes
+        if: matrix.suite == 'game'
         run: |
           python tools/check_linkage.py
           python tools/check_challenges.py
+          python tools/check_interactions.py

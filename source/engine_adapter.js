@@ -76,7 +76,8 @@ function open(img, female, row, precise = true, face) {
   const p = {
     ...subjects[sex], style: sex, exposed: true, precise, size: [w, h],
     cut: precise ? {
-      kind: cutFor(face), disabled: hairRules(face), fringe: isFringe(face),
+      kind: cutFor(face), disabled: hairRules(face), fringe: fringes[face?.id],
+      lock: cheekLocks[face?.id],
       plait: plaitSide[face?.id], patch: rootPatches[face?.id],
     } : null,
     frames: [[0, top, split, height], [split, top, w - split, height]],
@@ -164,5 +165,5 @@ function open(img, female, row, precise = true, face) {
   return {draw,pick};
 }
 
-window.CastingRenderer = Object.freeze({open, hairKind, hairRules, hairSide, hairFocus, hairRootFocus, isFringe,
+window.CastingRenderer = Object.freeze({open, hairKind, hairRules, hairSide, hairFocus, hairRootFocus, isFringe, fringeFocus, hairHit,
   keys: Object.freeze(keys.slice())});

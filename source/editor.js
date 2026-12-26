@@ -478,6 +478,7 @@ function saveEdit(finishing){
 function sculptTarget({x,y,pupil,nose,mouth},side){
   if(side){
     if(x< -42||y>334)return null;
+    if(CastingRenderer.hairHit(active,x,y,true))return ['侧发',null,'hairLength',1,1,'hairBack'];
     if(y< -175)return ['发顶','hairBack','hairTop',-1,-1,'hairLine'];
     if(x>276){
       if(x<426&&y> -46&&y<130)return ['耳朵','ear',null,-1,1];
@@ -503,7 +504,7 @@ function sculptTarget({x,y,pupil,nose,mouth},side){
   if(y>330&&dist<160)return null;
   // The moving edge of a blunt fringe sits below the generic crown band.
   // A vertical pull here should lengthen the bangs, not the forehead.
-  if(y>=-164&&y<=-87&&dist<139&&CastingRenderer.isFringe(active))
+  if(CastingRenderer.hairHit(active,x,y,false))
     return ['发际',null,'hairLine',1,-1,'hairTop'];
   if(y< -155)return ['发顶','hairPart','hairTop',1,-1,'hairLine'];
   if(dist>248||(dist>176&&y>140))return ['侧发','hairVolume','hairLength',s,1,'hairTop'];

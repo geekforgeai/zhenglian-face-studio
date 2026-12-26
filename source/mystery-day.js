@@ -152,7 +152,8 @@ const MysteryDay=(()=>{
       const daily={
         index:i+1,level,spec:{...spec,rest:false},seed,practice:!!practice,
         progress:()=>({...state().progress}),stale,status,
-        firstScore:()=>state().results[i]?.score??null,
+        retrying:attempt>0,
+        firstScore:()=>read(day).results[i]?.score??null,
         save(change){
           if(stale())return false;
           const v=state(),p=v.progress;
@@ -188,8 +189,8 @@ const MysteryDay=(()=>{
         heading.append(progress);
         const label=document.createElement('div');
         label.className='md-rule';
-        label.textContent=attempt?'本关首局 '+s.results[i].score+' 分 · 重试通关后继续':
-          practice?'五关重练 · 不改变今日首轮成绩':'每关只记首次得分 · 可重试过关';
+        label.textContent=practice?'五关重练 · 不改变今日计分':
+          attempt?'今日计分 '+s.results[i].score+' 分 · 本次练习':'每关只记首次得分 · 可重试过关';
         host.querySelector('.spot-body').append(label);
         modal.scrollTop=0;
       }catch{

@@ -11,7 +11,7 @@ function wantsSide(key,face=active){
 // Position an independent transparent overlay. Store its coordinates as
 // fractions of available travel, so rotation or a shorter pin panel cannot
 // strand the grip outside a safe area. A tap restores automatic placement.
-function mountFineLayout(pane,sliders,blocked,reset){
+function mountFineLayout(pane,sliders,blocked,reset,settle){
   const grip=document.createElement('button');
   grip.type='button';grip.id='editFineMove';
   grip.title='拖动滑块面板，轻点恢复自动避让';
@@ -21,9 +21,14 @@ function mountFineLayout(pane,sliders,blocked,reset){
   swap.id='editSwapEye';swap.type='button';swap.hidden=true;
   swap.setAttribute('aria-controls','editor');
   pane.append(grip,swap);
-  let manual=null,drag=null,box=null;
+  let manual=null,drag=null,box=null,landing=[];
   const clamp=n=>Math.max(0,Math.min(1,n));
+  function stopLanding(){
+    for(const animation of landing)animation.cancel();
+    landing=[];
+  }
   function place(){
+    stopLanding();
     if(sliders.hidden || !pane.classList.contains('zoom-edit')){box=null;return}
     // Resolve actual layout coordinates once here. The transform never
     // participates in layout, so pointermove only writes a pair of styles.
@@ -67,6 +72,7 @@ function mountFineLayout(pane,sliders,blocked,reset){
   }
   grip.onpointerdown=e=>{
     if(blocked()||!box||!e.isPrimary||e.button!==0)return;
+    stopLanding();
     e.preventDefault();
     grip.setPointerCapture(e.pointerId);
     drag={id:e.pointerId,prev:manual,pos:box.pos,offset:box.offset,x:e.clientX,y:e.clientY,l:box.l,t:box.t};
@@ -84,7 +90,18 @@ function mountFineLayout(pane,sliders,blocked,reset){
   grip.onpointerup=e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const tap=!drag.moved;drag=null;
-    if(tap)auto();
+    if(tap){auto();return}
+    // Keep the release position as a preference, but move only as far
+    // as necessary to uncover the feature. Never fight an active drag.
+    const elements=[sliders,grip,swap],before=elements.map(el=>el.style.transform);
+    settle();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      elements.forEach((el,i)=>{
+        if(el.animate&&before[i]!==el.style.transform)
+          landing.push(el.animate([{transform:before[i]},{transform:el.style.transform}],
+            {duration:150,easing:'ease-out'}));
+      });
+    }
   };
   grip.onlostpointercapture=grip.onpointercancel=e=>{if(e.pointerId===drag?.id)cancel()};
   grip.onclick=e=>{if(!e.detail&&!blocked())auto()};
@@ -95,9 +112,10 @@ function mountFineLayout(pane,sliders,blocked,reset){
       dy=(e.key==='ArrowDown')-(e.key==='ArrowUp');
     manual={x:b.dx?clamp((b.l-b.left+dx*24)/b.dx):.5,y:b.dy?clamp((b.t-b.top+dy*24)/b.dy):1};
     move(manual);
+    settle();
   };
   return {place,cancel,swap,
-    clear(){cancel();box=manual=null;sliders.style.transform=''},
+    clear(){stopLanding();cancel();box=manual=null;sliders.style.transform=''},
     get busy(){return !!drag},
     get manual(){return !!manual},
     get bounds(){return box},
@@ -112,6 +130,18 @@ function mountFineLayout(pane,sliders,blocked,reset){
       const x0=b.dx?(b.l-b.left)/b.dx:.5,y0=b.dy?(b.t-b.top)/b.dy:1;
       const shift=Math.min(116,Math.floor(b.w/2)-43);
       const candidates=[[x0,y0],[x0,1],[x0,0],[1,1],[0,1],[1,0],[0,0]];
+      if(manual){
+        // Test the boundaries of the protected area, including the grip
+        // above the tracks. Prefer the shortest clear translation.
+        for(const [x,y,pad=20] of targets){
+          if(b.dy)for(const t of [y-pad-b.h-1,y+pad+1,y+pad+35])
+            candidates.push([x0,clamp((t-b.top)/b.dy)]);
+          if(b.dx)for(const l of [x-pad-b.w-1,x+pad+1])
+            candidates.push([clamp((l-b.left)/b.dx),y0]);
+        }
+        const distance=([x,y])=>Math.hypot((x-x0)*b.dx,(y-y0)*b.dy);
+        candidates.sort((a,b)=>distance(a)-distance(b));
+      }
       for(const [x,y] of candidates){
         const l=Math.round(b.left+x*b.dx),t=Math.round(b.top+y*b.dy);
         for(const offset of swap.hidden?[0,shift,-shift]:[0,shift]){

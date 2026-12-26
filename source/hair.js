@@ -37,7 +37,16 @@ for (const [kind,ids] of Object.entries({
 })) {
   for (const id of ids.split(' ')) cutIndex[id]=kind;
 }
-const bluntBangs = new Set('F33 F37 F120 F135 F139 M33 M137'.split(' '));
+// Position of the visible tips in the same rest space as model.pick().
+// [centre Y, half width, vertical travel]. Shorter travel near the eyelids
+// keeps a low fringe from stretching a visible eyebrow or touching an iris.
+const fringes={
+  F33: [-116,138,29], F37:[-102,139,29], F120:[-55,85,19],
+  F135:[-136,139,29], F139:[-32,84,15], M33:[-79,118,22], M137:[-39,71,14]
+};
+// F139 has a second, cheek-length lock in front of the ear. The existing
+// long-hair field moves the back layer only. Values in profile Z,Y units.
+const cheekLocks={F139:[143,190,78,57]};
 const tiedRoots = new Set(('F10 F14 F18 F22 F26 F30 F32 F34 F49 F55 F63 F67 F71 F73 F76 F80 F82 '+
   'F87 F90 F96 F99 F103 F105 F113 F115 F124 F128 F129 M11 M24 M29 M32 M77 M121 M128 M129 M150').split(' '));
 // A single plait drapes over a specific shoulder. Never apply a matching
@@ -58,7 +67,27 @@ function hairKind(face) {
   return cutProfiles[cutFor(face)][0];
 }
 function isFringe(face) {
-  return bluntBangs.has(face?.id);
+  return !!fringes[face?.id];
+}
+function fringeFocus(face) {
+  const cut=fringes[face?.id];
+  return cut?cut[0]/184:-1.04;
+}
+function hairHit(face,x,y,side) {
+  if(side){
+    const lock=cheekLocks[face?.id];
+    if(!lock)return false;
+    const [z,level,rx,ry]=lock;
+    return Math.abs(370-x-z)<rx && Math.abs(y-level)<ry;
+  }
+  const cut=fringes[face?.id];
+  if(!cut)return false;
+  const [end,radius]=cut,dist=Math.abs(x);
+  // Keep the upper part of the fringe draggable as well. At the lower
+  // corners give way to the eyebrows on each side of a tapered fringe.
+  const sideFade=smooth((dist-radius*.52)/(radius*.48));
+  return y>=Math.min(-164,end-41)&&y<=Math.min(-24,end+14-20*sideFade)&&
+    dist<radius+smooth((end-y-10)/38)*(139-radius);
 }
 // In these crops pale hair or a narrow strip of scalp connects the part
 // to the studio background. Each ellipse was checked against the photo,
@@ -90,8 +119,10 @@ function hairRootFocus(face) {
 // normalised by the measured pupil-to-mouth distance on the atlas row.
 function hairFocus(face,side){
   const kind=cutFor(face), plait=plaitSide[face?.id];
+  const lock=cheekLocks[face?.id];
+  if(side&&lock)return [(lock[0]-370)*.98/184,(lock[1]-100)*.98/184,false];
   if(['pixie','short','wave'].includes(kind)){
-    return side?[-.67,-1.26,false]:[0,-.74,false];
+    return side?[-.67,-1.26,false]:[0,isFringe(face)?fringeFocus(face):-.74,false];
   }
   const end=kind==='bob'?.99:kind==='flow'?.72:1.19;
   return side?[-2.84,end-.54,false]:[(plait||1)*1.12,end,!plait];
@@ -143,20 +174,37 @@ function sculptHair(p,side,x,y,z,add,edge) {
       const roots=rootFade*smooth((164-X)/116)*smooth((-y-115)/74)*smooth((y+365)/104);
       if(roots)add('hairPart',part*roots,0,0);
     }
-    // A curved, narrow hairline, accentuated at the temples. A straight
-    // fringe instead moves at its visible lower edge, clear of the brows.
+    // Profile and uncovered foreheads retain their usual hairline.
     const temple=side?smooth((275-z)/129):smooth((X-34)/109);
     const band=fringe?-125:-196+temple*44;
     const border=side?smooth((z-62)/101):smooth((193-X)/63)*forehead;
     const line=gauss((y-band)/(fringe?48:53))*smooth((-y-86)/41)*border;
     const travel=fringe?29:(cropped?26:34);
-    if(line)add('hairLine',side||fringe?0:sign*16*temple*line,
+    if(line&&(side||!fringe))add('hairLine',side||fringe?0:sign*16*temple*line,
       -travel*line*(fringe?1:.65+.48*temple),side?-9*line:0);
+  }
+  if(fringe&&!side&&y< -23){
+    const [end,radius,travel]=fringe;
+    // Taper to zero in the space between the photographed tips and eyes.
+    // Keep movement strongest just above the tips for a natural pull.
+    const fall=Math.min(39,-end-23);
+    const line=gauss((y-end+6)/43)*smooth((end+fall-y)/(fall+5))*
+      smooth((radius-X)/(radius*.44));
+    if(line){
+      add('hairLine',0,-travel*line,0);
+      if(short)add('hairLength',0,travel*.45*line,0);
+    }
   }
   // Protect the ear, jaw and nape even for loose hair over the shoulders.
   // Outside the guided portrait area all fields return smoothly to zero.
   const ear=Math.hypot((side?z-p.earZ:X-p.earX)/52,(y-49)/82);
   const guard=smooth((ear-1.02)/.86);
+  if(side&&p.cut.lock) {
+    const [centre,end,rx,ry]=p.cut.lock;
+    const strand=smooth((rx-Math.abs(z-centre))/24)*gauss((y-end)/ry)*guard*
+      smooth((y-105)/48)*smooth((256-y)/42);
+    if(strand>.001)add('hairLength',0,30*strand,0);
+  }
   const root=side?smooth((-z-32)/112):smooth((X-152)/72);
   const veil=guard*root*smooth(((side?394:353)-(side?-z:X))/93);
   if(veil){
@@ -184,7 +232,7 @@ function sculptHair(p,side,x,y,z,add,edge) {
       if(tail)add('hairLength',side?0:sign*bend*tail,depth*tail,side?-bend*tail:0);
     }
   }
-  if(short && y < -78){
+  if(short && y < -78 && (side||!fringe)){
     // The only loose tips on a pixie cut sit at the front of the face.
     // Lengthen the fringe locally instead of stretching a bare neck.
     const tips=side?smooth((z-153)/107):smooth((164-X)/93)*forehead;

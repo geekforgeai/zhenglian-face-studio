@@ -680,7 +680,7 @@
       el('.spot-edit').hidden=true;
       like.hidden=true;
     }
-    let guess=mystery&&samePhoto?prior.guess:null;
+    let guess=mystery&&samePhoto?prior.guess:null, voteGuardUntil=0;
     let quizUI=null,endReveal=null;
     function persist(bits,errors,choice,help){
       if(day)return day.save({mask:bits,misses:errors,guess:choice,help:!!help})!==false;
@@ -1027,6 +1027,7 @@
       practice = !!saved?.practice;
       assisted = !!saved?.assisted;
       lastTap = null;
+      voteGuardUntil = 0;
       root.dataset.spotAttempt = practice ? 'practice' : 'first';
       if (assisted) root.dataset.spotAssisted = 'true';
       else delete root.dataset.spotAssisted;
@@ -1326,7 +1327,14 @@
       const quizAnswer=(!mystery?'':(verdict===undefined?'':verdict?'猜对了！':'猜错了，')+originalSide+' 图是原图 · ');
       if(day){
         const first=day.firstScore?.();
-        const header=day.practice?'重练':first!=null&&first!==score?'首局 '+first+' 分':'第 '+stage+' / 5 关';
+        const training=day.practice||day.retrying;
+        if(training&&!stale){
+          heading.innerHTML='本次练习 <em>'+score+'</em> 分';
+          heading.setAttribute('aria-label','本次练习 '+score+' 分');
+        }
+        const rule=el('.md-rule');
+        if(rule)rule.hidden=true;
+        const header=training&&first!=null?'今日计分 '+first+' 分':'第 '+stage+' / 5 关';
         info.textContent=summary=stale?'记录已更新，请继续':quizAnswer+header+' · '+(won?'已通过':'还差 '+(COUNT-found)+' 处');
       }else if(course&&!practice){
         const stars=StageRun.stars(score);
@@ -1408,14 +1416,17 @@
     function tap(e) {
       const now = performance.now();
       if (phase !== 'play' || comparing !== null || flashing || switching) return;
-      if(pair?.suppressTap())return;
+      if(pair?.suppressTap()||now<voteGuardUntil)return;
+      const choosing=mystery&&!guess&&!practice;
       if(!syncRound()){
         api.toast('本关已在其他页面结算，已同步进度');
         api.next(nextOptions());return;
       }
-      if(mystery&&!guess&&!practice){
-        const caption=el('.rv-prompt span');
-        if(caption)caption.textContent='请先选 A、B 或跳过';
+      if(choosing){
+        // A vote and a repair must never consume the same touch. syncRound
+        // can also have received a vote from a second tab in the meantime.
+        const side=e.currentTarget.closest('.spot-frame').dataset.label[0];
+        if(!guess&&quizUI?.choose(side))voteGuardUntil=performance.now()+240;
         return;
       }
       const bounds = e.currentTarget.getBoundingClientRect();

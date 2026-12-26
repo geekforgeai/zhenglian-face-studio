@@ -298,7 +298,7 @@ const insights=(()=>{
     const blind=raw.blind.map((p,i)=>p.map((n,j)=>Math.max(n,prior?.blind[i][j]||0)));
     const snap={format:1,copy,spot,pair,dozen,endless,blind,daily:Object.fromEntries(Object.entries(book)
       .filter(([k,d])=>k<=now&&d.answers.length===5).map(([k,d])=>[k,d.answers.join('')]))};
-    return {snap,apply(){
+    return {snap,changed:JSON.stringify(snap)!==JSON.stringify(prior),apply(){
       if(changed)write('daily',book);
       if(copy.some(Boolean))writeValue('copy33',{...readValue('copy33',{}),best:copy});
       if(endless.cleared||endless.quiz.tries)StageRun.merge(endless);

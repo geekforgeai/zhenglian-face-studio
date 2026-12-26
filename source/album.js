@@ -18,7 +18,7 @@ const backupSize=json=>new Blob([json]).size;
 function backupJSON(list,likes=stars,edits=saved,progress=insights.milestones()){
   const entries=records.filter(f=>likes.has(f.id)||Object.keys(edits[f.id]||{}).length)
     .map(f=>({编号:f.id,人物:f.name,风格:f.tag,收藏:likes.has(f.id),参数:edits[f.id]||{}}));
-  return JSON.stringify({版本:'正脸挺好的 · V3.24',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
+  return JSON.stringify({版本:'正脸挺好的 · V3.25',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
 }
 function readAlbum(){
   const list=readValue('album',[]);
@@ -60,7 +60,7 @@ function exportBackup(){
     if(data.size>backupLimit)return note('备份超过 5 MiB，未导出。现有记录已保留');
     const a=document.createElement('a');
     a.href=URL.createObjectURL(data);
-    a.download='正脸挺好的-V3.24-作品与挑战纪录.json';
+    a.download='正脸挺好的-V3.25-作品与挑战纪录.json';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }catch{note('备份下载失败，请重试')}
 }
@@ -202,21 +202,34 @@ function mergeBackup(data){
   let prior={liked:[],edits:{}};
   try{prior=readState()}catch{warnSave()}
   const likes=new Set([...prior.liked,...stars]),edits={...prior.edits,...saved};
-  let count=0,kept=0;
+  const changed=new Set(),kept=new Set();
+  let valid=false;
   for(const entry of entries){
     const id=entry?.编号;
     if(typeof id!=='string'||!Object.hasOwn(faces,id))continue;
-    count++;
-    if(entry.收藏===true||entry.留用===true)likes.add(id);
+    valid=true;
+    if((entry.收藏===true||entry.留用===true)&&!likes.has(id)){
+      likes.add(id);changed.add(id);
+    }
     const p=safeParams(entry.参数);
     if(!Object.keys(p).length)continue;
-    if(Object.keys(edits[id]||{}).length)kept++;
-    else edits[id]=p;
+    const existing=edits[id]||{};
+    if(!Object.keys(existing).length){
+      edits[id]=p;changed.add(id);
+    }else if(Object.keys(existing).length!==Object.keys(p).length||
+             Object.keys(p).some(k=>existing[k]!==p[k]))kept.add(id);
   }
-  const added=mergeWorks(data.作品);
+  const incoming=mergeWorks(data.作品);
   const progress=insights.planMerge(data.挑战纪录);
-  if(!count&&!added.length&&!progress)throw Error();
-  const local=readAlbum(),list=mergeWorks(works,local,added);
+  if(!valid&&!incoming.length&&!progress)throw Error();
+  const local=readAlbum(),priorWorks=mergeWorks(works,local);
+  const list=mergeWorks(priorWorks,incoming),added=list.length-priorWorks.length;
+  const updates=[];
+  if(changed.size)updates.push('更新 '+changed.size+' 位人物');
+  if(added)updates.push('新增 '+added+' 件作品');
+  if(progress?.changed)updates.push('已合并挑战纪录');
+  const retained=kept.size?'保留 '+kept.size+' 份本机试捏':'';
+  if(!updates.length)return note((retained||'已是最新')+(canSave?'':' · 仅本次有效'));
   if(!fitsAlbum(list)||backupSize(backupJSON(list,likes,edits,progress?.snap))>backupLimit)
     return note('合并后没有足够的空间保留试捏，未导入。现有记录不变');
   if(canSave)try{
@@ -229,15 +242,16 @@ function mergeBackup(data){
     }
   }catch{warnSave()}
   stars=likes;saved=edits;works=list;
-  if(progress&&canSave){
+  if(progress?.changed&&canSave){
     progress.apply();
     if(arenaMode==='spot'&&spotFormat==='climb')showHomeSpot();
   }
   if(currentView==='album')openAlbum();
   refreshMeta();updateStars();
   if(!$('#gallery').hidden)renderGallery();
-  if(progress&&!canSave)return note('存储空间不足，挑战纪录可能未全部导入。请保留备份。');
-  note((count||added.length?'已合并 '+count+' 位人物、'+added.length+' 件作品':'')+(progress?' 挑战纪录已合并':'')+(kept?'，保留 '+kept+' 份现有试捏':'')+(canSave?'':' · 仅本次有效'));
+  if(progress?.changed&&!canSave)return note('存储空间不足，挑战纪录可能未全部导入。请保留备份。');
+  if(retained)updates.push(retained);
+  note(updates.join('，')+(canSave?'':' · 仅本次有效'));
 }
 function importList(){
   const i=document.createElement('input'),stamp=pending;

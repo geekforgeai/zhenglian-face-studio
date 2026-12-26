@@ -18,6 +18,11 @@ APIS = r"""return {draw,pick,metrics(side){
   const ctx=side?p.profile:p.front,[left,start]=p.frames[i];
   const project=ticks=>mesh.project(editingPose({cheekZ:0,...ticks},true)).slice();
   const base=project({});
+  // Measured in the source mesh, independent of the runtime hair masks.
+  // These four sets of bangs cross the old rectangular forehead guard.
+  // Keep every iris, the visible brows at the sides and all other controls
+  // inside the original guard. check_fringe also verifies rendered pupils.
+  const tips={F120:[83,-30],F139:[78,-23],M33:[109,-50],M137:[63,-26]}[face.id];
   const stats={travel:{},ear:0,neck:0,contour:0,eye:0,vertical:0,shoulder:0};
   const mixed={};
   function compare(a,b,key){
@@ -29,8 +34,11 @@ APIS = r"""return {draw,pick,metrics(side){
       if(!Number.isFinite(d))throw Error('invalid displacement');
       if(Math.abs(y-49)<52&&Math.abs(side?x-p.earZ:Math.abs(x)-p.earX)<34)
         stats.ear=Math.max(stats.ear,d);
-      if(y>162&&(side?x>0:Math.abs(x)<147))stats.neck=Math.max(stats.neck,d);
-      if(y>=-67&&y<=95&&(side?x>163:Math.abs(x)<147))stats.eye=Math.max(stats.eye,d);
+      const cheekLock=side&&face.id==='F139'&&x>56&&x<228&&y<252&&(!key||key==='hairLength');
+      if(!cheekLock&&y>162&&(side?x>0:Math.abs(x)<147))stats.neck=Math.max(stats.neck,d);
+      const bang=!side&&tips&&Math.abs(x)<tips[0]&&y<tips[1]&&
+        (!key||key==='hairLine'||key==='hairLength'&&face.id.startsWith('M'));
+      if(!bang&&y>=-67&&y<=95&&(side?x>163:Math.abs(x)<147))stats.eye=Math.max(stats.eye,d);
       if(!side&&key==='hairLength'&&p.cut.plait&&x*p.cut.plait<0)
         stats.shoulder=Math.max(stats.shoulder,d);
       if(key==='hairPart'&&!side){
@@ -111,7 +119,7 @@ CHECK = r"""async all=>{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path,
-                        default=ROOT / "dist" / "正脸挺好的-V3.24-极致精修版.html")
+                        default=ROOT / "dist" / "正脸挺好的-V3.25-精准交互版.html")
     parser.add_argument("--all", action="store_true", help="Sample the mesh of every portrait.")
     args = parser.parse_args()
     source = engine.make(ROOT / "vendor" / "renderer")

@@ -1,4 +1,4 @@
-/* V3.24  Portraits, system text and a single accent */
+/* V3.25  Portraits, system text and a single accent */
 :root{
  --paper:#fbfaf8;--ink:#222126;--wine:#8c304c;--rose:#a63958;--muted:#726e75;--line:#eae6e3;
  --title:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
@@ -47,8 +47,10 @@ dialog::backdrop{background:rgba(22,17,20,.35);backdrop-filter:blur(9px);-webkit
 .hub-tabs [aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #30202319}
 #hub .hub-list{display:flex;flex-direction:column;gap:0;min-width:0}
 #hub .hub-list :is(#playModes,.modeOptions,.picks,#insightNav,#modes){display:contents!important}
+/* Flattened groups make the nested buttons flex items too. Keep the hit
+   area as tall as its label and let the list scroll on short screens. */
 #hub .hub-list button.hub-line{
- display:none!important;min-width:0;padding:0 16px;width:100%;height:auto;min-height:0;
+ display:none!important;flex-shrink:0;min-width:0;padding:0 16px;width:100%;height:auto;min-height:46px;
  border:0;border-radius:0;background:#fff;box-shadow:none;color:var(--ink);font-size:0;gap:0;white-space:normal;
  align-items:center;justify-content:start;text-align:left;overflow:visible;transform:none;position:relative
 }
@@ -61,7 +63,7 @@ dialog::backdrop{background:rgba(22,17,20,.35);backdrop-filter:blur(9px);-webkit
 #hub .hub-list button.hub-line:active{background:var(--blush)}
 #hub button.hub-line .hub-content{display:flex;width:100%;gap:13px;align-items:center;min-height:clamp(46px,6.4vh,57px);padding:0;margin:0;background:none;border:0;border-radius:0;font:400 16px/1.2 var(--title);color:var(--ink)}
 #hub button.hub-line:not(.hub-start) .hub-content{border-top:1px solid var(--line)}
-#hub .hub-list button .hub-content svg{width:20px;height:20px;color:var(--wine);border:0;background:none;fill:none;padding:0;border-radius:0;margin:0}
+#hub .hub-list button .hub-content svg{display:block;width:20px;height:20px;color:var(--wine);border:0;background:none;fill:none;padding:0;border-radius:0;margin:0}
 #hub .hub-content b{font:500 16px/1.2 var(--title);color:inherit;letter-spacing:0;white-space:nowrap}
 #hub .hub-content small{margin:0 0 0 auto;font:400 12px/1.3 var(--title);color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
 #hub .hub-list button:not([data-selected]) .hub-content svg:last-child{width:15px;height:15px;color:#bdb7ba}
@@ -268,13 +270,13 @@ body.calm-film,.md-dialog:has([data-reversal=show]){background:radial-gradient(e
 :is(.chosen-board,.day-board) .spot-game[data-spot-state=result] .spot-body .spot-options button{font-size:13px;padding:0 6px}
 :is(.chosen-board,.day-board) .spot-game[data-spot-state=result] .spot-body .spot-options button[aria-pressed=true]{color:var(--wine);background:var(--blush)}
 @media(max-height:520px) and (orientation:landscape){
- #hub .hub-page{display:grid;height:calc(var(--vh) - 14px);grid-template-columns:156px 1fr;grid-template-rows:44px minmax(0,1fr) 48px;gap:9px 12px;padding:10px 12px}
+ #hub .hub-page{display:grid;height:calc(var(--vh) - 14px);grid-template-columns:156px minmax(0,1fr);grid-template-rows:44px minmax(0,1fr) 48px;gap:9px 12px;padding:10px 12px max(10px,var(--safe-b))}
  #hub .hub-title h1{font-size:21px}
  #hub .hub-tabs{flex-direction:column}
  #hub .hub-tabs button{min-height:30px}
  #hub .hub-page .hub-list{grid-area:1/2/4/3;height:100%}
  #hub .hub-resume{min-height:45px}
- #hub{width:min(100%,625px);max-width:100%}
+ #hub{width:min(100%,625px);max-width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
  #challenge .chosen-board .spot-game .spot-body .spot-frame{max-width:calc(var(--room) - 8px)}
  #challenge .chosen-board .spot-game .spot-body .spot-actions button{padding:0 9px;font-size:13px}
 }

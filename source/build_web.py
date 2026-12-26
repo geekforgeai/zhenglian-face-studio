@@ -1,10 +1,10 @@
-"""Package only the V3.24 game, keeping its optional model off the critical path."""
+"""Package only the V3.25 game, keeping its optional model off the critical path."""
 from pathlib import Path
 import argparse
 import re,base64
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--input',type=Path,default=root/'dist'/'正脸挺好的-V3.24-极致精修版.html')
+parser.add_argument('--input',type=Path,default=root/'dist'/'正脸挺好的-V3.25-精准交互版.html')
 parser.add_argument('--out',type=Path,default=root/'dist'/'web')
 args=parser.parse_args()
 site=args.out
