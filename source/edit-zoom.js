@@ -3,7 +3,7 @@
 function mountEditZoom(canvas,face,releaseComparison){
   const pane=canvas.closest('.editPane'),box=canvas.parentElement;
   const header=pane.querySelector('.head'),heading=header.querySelector('b');
-  const hold=box.querySelector('.hold'),undo=pane.querySelector('#revert');
+  const hold=box.querySelector('.hold'),undo=pane.querySelector('#revert'),redo=pane.querySelector('#redo');
   const actions=undo.parentElement,sliders=pane.querySelector('.sliders');
   sliders.id='sculptSliders';
   const glyph=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -84,6 +84,11 @@ function mountEditZoom(canvas,face,releaseComparison){
     const [top,bottom]=face.row;
     const edge=outlines[i]??=portraitInterior(photo,i*tileWidth,top,tileWidth,bottom-top);
     if(edge(u*102,v*112))return false;
+    // The pale tips on these cuts blend into the studio backdrop. Defer
+    // only to the calibrated lock areas, preserving pan in empty space.
+    if(name==='侧发'&&(overlaySide
+      ?face.id==='F37'&&CastingRenderer.hairHit(face,depth,level,true)
+      :face.id==='F142'&&CastingRenderer.frontLockHit(face,depth,level)))return false;
     if(overlaySide){
       const tx=(face.row[7]-2)/(tileWidth-4),ty=(face.row[8]-2)/(bottom-top-4);
       if(Math.hypot(u-tx,v-ty)*edgeSize<12)return false;
@@ -96,11 +101,34 @@ function mountEditZoom(canvas,face,releaseComparison){
     return true;
   }
   const maxZoom=4;
+  const [lockX,lockY]=CastingRenderer.hairFocus(face,false);
+  const cheekLength=CastingRenderer.frontLockHit(face,lockX*184,lockY*184);
   let selected='face',index=0;
   function centerOption(){
     if(dock.hidden)return;
     const b=strip.children[index];
     if(b)strip.scrollLeft=b.offsetLeft+(b.offsetWidth-strip.clientWidth)/2;
+  }
+  function placeDock(){
+    if(dock.hidden)return;
+    // Use the *settled* slider position, including a manually parked panel.
+    // A narrow tools drawer stacks the zoom controls instead of covering −.
+    const b=layout.bounds;
+    if(!b||sliders.hidden){
+      dock.style.removeProperty('--dockRoom');
+      pane.classList.remove('dock-right','dock-bottom','dock-alone');
+      return;
+    }
+    const landscape=width>height;
+    const before=landscape?b.l-b.left:b.t-header.offsetHeight;
+    const after=landscape?width-b.r-b.right:b.maxY-b.t;
+    const room=Math.floor(Math.max(before,after))-6;
+    const alone=room<(landscape?174:dock.offsetHeight);
+    pane.classList.toggle('dock-right',landscape&&before<after);
+    pane.classList.toggle('dock-bottom',!landscape&&before<after);
+    pane.classList.toggle('dock-alone',alone);
+    if(landscape&&!alone)dock.style.setProperty('--dockRoom',room+'px');
+    else dock.style.removeProperty('--dockRoom');
   }
   function menu(show,all=false){
     const toolsOpen=show&&!all,gridOpen=show&&all;
@@ -109,7 +137,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     dock.hidden=!toolsOpen;grid.hidden=!gridOpen;
     pane.classList.toggle('tools-open',toolsOpen);
     pane.classList.toggle('groups-open',gridOpen);
-    centerOption();
+    placeDock();centerOption();
   }
   strip.addEventListener('wheel',e=>{
     if(e.ctrlKey||e.metaKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;
@@ -151,6 +179,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     // edge from a tapped feature, including when the photo is panned.
     const low=['lips','chin','jaw'].includes(selected);
     const hit=gesture&&panelIndex===-1?gesture:null;
+    sliders.toggleAttribute('data-cheek-locks',part==='face'&&!overlaySide&&cheekLength);
     let top=hit&&height?hit.y>height*(low ? .38 : .62):low;
     if(!hit&&part==='face'&&height>width&&!overlaySide&&CastingRenderer.isFringe(face)){
       const [a,b,,eyes,,,lips]=face.row;
@@ -195,6 +224,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     const groupName=nearestGroup[name]||name;
     index=panelIndex>=0?panelIndex:columns.findIndex(g=>g.title===groupName);
     selected=focusByGroup[groupName]||'face';
+    sliders.toggleAttribute('data-eye-target',eyeRegion(selected));
     const title=panelTitle(name);
     fine.querySelector('span').textContent=title;
     fine.querySelector('small').hidden=panelIndex!==-1;
@@ -265,7 +295,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     const bleed=width>height?Math.min(width*.32,size*.53):0;
     x=bleed?limit(left,Math.min(0,width-size)-bleed,Math.max(0,width-size)+bleed):bound(left,width);
     y=portraitInset&&size>=height?limit(top,height-size,portraitInset):bound(top,height);
-    canvas.toggleAttribute('data-soft-top',y>.1&&height>width&&size>=height);
+    canvas.toggleAttribute('data-soft-top',y>.1&&size>=height);
     const margins=x>.1||y>.1||x+size<width-.1||y+size<height-.1;
     if(margins&&backdrop.hidden)backdrop.getContext('2d').drawImage(canvas,0,0,64,64);
     backdrop.hidden=!margins;
@@ -311,18 +341,24 @@ function mountEditZoom(canvas,face,releaseComparison){
   // Keep both the feature and its neighbouring touch targets reachable
   // after undo, rotation, slider restore, or a manual pan.
   function settle(){
-    if(!full||!width||!size||!tileWidth||sliders.hidden||layout.busy||
+    if(!full||!width||!size||!tileWidth||layout.busy||
        comparing||sliderTouch||gesture||pointers.size)return;
     const {cx,eyes,lips,half,w,h,points}=landmarks();
     const targets=[];
-    function protect([a,b],pad=19){
+    function protect([a,b],pad=19,weight=1){
       const sx=x+(a-2)*size/w,sy=y+(b-2)*size/h;
-      if(sx>=0&&sx<=width&&sy>=0&&sy<=height)targets.push([sx,sy,pad]);
+      if(sx>=0&&sx<=width&&sy>=0&&sy<=height)targets.push([sx,sy,pad,weight]);
     }
     if(typeof focus==='object')protect([focus.u*w+2,focus.v*h+2],30);
     const k=typeof focus==='string'?focus:selected;
     if(k==='face'){
       for(const name of ['chin','lips','nose'])protect(points[name],12);
+      if(cheekLength&&!overlaySide){
+        // Jaw-length hair can fall exactly underneath a non-interactive
+        // row label. Reserve both ends without disabling pinch on labels.
+        const [a,b]=points.ends;
+        for(const end of [a,2*cx-a])protect([end,b],12,8);
+      }
       if(overlaySide)protect(points.eyes,12);
       else if(CastingRenderer.isFringe(face)){
         protect(points.hairline,18);
@@ -338,12 +374,17 @@ function mountEditZoom(canvas,face,releaseComparison){
       const line=k==='brows'?points.brows[1]:eyes;
       // Match the camera's safety margin when parking a panel over a
       // magnified eye. The first fine step must not reframe the picture.
-      const pad=layout.manual&&oneEye?56:18;
-      for(const sign of oneEye?[eye]:[-1,1]){
-        for(const f of [.56,1,1.52])protect([cx+sign*f*half,line],pad);
+      const pad=layout.manual&&oneEye?56:height<=340?16:18;
+      for(const sign of [-1,1]){
+        // When a pan exposes both eyes, give the selected pupil priority
+        // while keeping the other eye available wherever space permits.
+        const activeEye=!oneEye||eye===sign;
+        for(const f of [.56,1,1.52])protect([cx+sign*f*half,line],
+          activeEye?pad:12,activeEye?(f===1?16:4):1);
       }
     }
     layout.avoid(targets);
+    placeDock();
   }
   function frame(k,stable=false,keepVisible=false,keepScale=false){
     const {cx,eyes,half,tx,ty,u,w,h,points,bothEnds}=landmarks();
@@ -408,12 +449,25 @@ function mountEditZoom(canvas,face,releaseComparison){
         // Leave enough clear space for the eye and lip hit targets too.
         const inset=Math.min(width*.25,Math.max(58,free*.48));
         aimX=left?b.l-inset:b.r+inset;
+        if(cheekLength&&k==='face'&&!overlaySide&&left&&!layout.manual){
+          // At the narrowest widths, retain a touchable part of the
+          // near-side lock while keeping the far eye out of the panel.
+          const lockWidth=(points.ends[0]-cx)*edge/w;
+          aimX=Math.max(aimX,Math.min(lockWidth*.86+6,b.l-1.52*half*edge/w-4));
+        }
         if(overlaySide&&k==='face')aimX=Math.min(aimX,width-32-edge*((tx-2)/w-centerX));
       }else aimY=b.t>height-b.b?b.t/2:(height+b.b)/2;
     }else if(b&&layout.manual&&layout.covered(aimX,aimY,56)){
       aimY=b.t>height-b.b?(b.t+b.top)/2:(height+b.b)/2;
     }
     portraitInset=0;
+    if(k==='hair'||k==='hairline'||k==='roots'){
+      // Allow the crown to sit below the actual safe-area toolbar even on
+      // a closely cropped original. Preserve the selected magnification.
+      const crown=(Math.min(py,points.hair[1])-2)*edge/h;
+      portraitInset=Math.max(0,header.offsetHeight+22-crown);
+      if(portraitInset)aimY=Math.max(aimY,portraitInset+edge*centerY);
+    }
     if(k==='face'&&b&&height>width&&edge===height&&!layout.manual){
       // Short portraits sometimes leave less than a row between the eyes
       // and the tools. Move the photograph down within the neck margin
@@ -465,13 +519,13 @@ function mountEditZoom(canvas,face,releaseComparison){
       scroll=layer.scrollTop;
       setPanelList(false);
       mode(false);part=focus='face';manualScale=0;
-      tools.prepend(undo);tools.append(hold);
+      tools.prepend(undo,redo);tools.append(hold);
       dock.before(sliders);showSliders(true);
       sliderPanels();
     }else{
       observer?.disconnect();backdrop.hidden=true;layout.clear();setEyeMode(false);
       mode(false);
-      actions.prepend(undo);box.append(hold);
+      actions.prepend(undo,redo);box.append(hold);
       sliders.hidden=false;sliders.removeAttribute('aria-label');
       find('#editNote').before(sliders);pane.classList.remove('fine-open');
       canvas.style.transform=canvas.style.width=canvas.style.height='';
@@ -507,7 +561,7 @@ function mountEditZoom(canvas,face,releaseComparison){
       const [,,cx,,half]=face.row;
       const mid=x+(cx-2)*size/(tileWidth-4);
       const b=layout.bounds;
-      const center=b&&width>height?(b.l>width-b.r?b.l/2:(width+b.r)/2):width/2;
+      const center=scaled&&b&&width>height?(b.l>width-b.r?b.l/2:(width+b.r)/2):width/2;
       // Only replace the last explicitly selected eye if the player
       // moved substantially toward its counterpart.
       if(Math.abs(mid-center)>half*size/(tileWidth-4)*.08)eye=mid>center?-1:1;

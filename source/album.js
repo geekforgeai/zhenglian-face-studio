@@ -18,7 +18,7 @@ const backupSize=json=>new Blob([json]).size;
 function backupJSON(list,likes=stars,edits=saved,progress=insights.milestones()){
   const entries=records.filter(f=>likes.has(f.id)||Object.keys(edits[f.id]||{}).length)
     .map(f=>({编号:f.id,人物:f.name,风格:f.tag,收藏:likes.has(f.id),参数:edits[f.id]||{}}));
-  return JSON.stringify({版本:'正脸挺好的 · V3.25',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
+  return JSON.stringify({版本:'正脸挺好的 · V3.26',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
 }
 function readAlbum(){
   const list=readValue('album',[]);
@@ -60,7 +60,7 @@ function exportBackup(){
     if(data.size>backupLimit)return note('备份超过 5 MiB，未导出。现有记录已保留');
     const a=document.createElement('a');
     a.href=URL.createObjectURL(data);
-    a.download='正脸挺好的-V3.25-作品与挑战纪录.json';
+    a.download='正脸挺好的-V3.26-作品与挑战纪录.json';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }catch{note('备份下载失败，请重试')}
 }
@@ -126,33 +126,45 @@ function wireComparison(box,position){
   }
   controls.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.mode));
   input.oninput=()=>show(input.value);
-  const move=e=>{
-    if(!input.hasPointerCapture(e.pointerId))return;
+  // Keep the native range for keyboard and assistive input. A vertical
+  // swipe over the photo belongs to the page, so defer taps until release.
+  let drag=null;
+  function move(e){
     const rect=box.getBoundingClientRect();
     show(Math.round(100*(e.clientX-rect.left)/rect.width));
+  }
+  box.onpointerdown=e=>{
+    if(input.hidden||input.disabled||!e.isPrimary||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,sliding:false};
+    box.setPointerCapture(e.pointerId);
   };
-  input.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return;
-    e.preventDefault();
-    input.setPointerCapture(e.pointerId);move(e);
+  box.onpointermove=box.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+    if(!drag.sliding&&Math.max(dx,dy)>=6){
+      if(dy>dx){drag=null;return}
+      drag.sliding=true;
+    }
+    if(drag.sliding||e.type==='pointerup')move(e);
+    if(e.type==='pointerup')drag=null;
   };
-  input.onpointermove=move;
-  input.oncontextmenu=e=>e.preventDefault();
+  box.onpointercancel=box.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null};
+  box.oncontextmenu=e=>e.preventDefault();
   show(position);
 }
 function viewWork(w){
   const old=workShown===w&&currentView==='work'?$('.workCompare'):null;
   const position=old?.classList.contains('paired')?'pair':old?.querySelector('[data-work-split]')?.value??50;
   workShown=w;currentView='work';const f=active=faces[w.id];model=null;pending++;enter();
-  layer.innerHTML='<div class="pane booklet">'+head('作品 · '+f.name)+'<div class="stage workStage"><div class="workCompare">'+
+  layer.innerHTML='<div class="pane booklet workDetail">'+head('作品 · '+f.name)+'<div class="stage workStage"><div class="workCompare">'+
     '<div><canvas width="624" height="624"></canvas><span class="beforeLabel">原生</span></div>'+
     '<div class="after"><canvas width="624" height="624"></canvas><span class="afterLabel">作品</span></div>'+
     '<i aria-hidden="true">'+icon('arrow')+icon('arrow')+'</i>'+
     '<input data-work-split type="range" min="0" max="100" value="50" aria-label="滑动查看原生与作品"></div>'+
-    '<div class="workModes" role="group" aria-label="对比方式"><button data-mode="100">原生</button><button data-mode="50">滑动对比</button><button data-mode="0">作品</button><button data-mode="pair">并排</button></div>'+
-    '<p class="subtext">'+f.tag+'　·　调整 '+Object.keys(w.p).length+' 项</p><div class="actions">'+action('resumeWork','继续捏脸')+action('poster',icon('down')+'对比海报','primary')+'</div><div class="actions">'+fav(f)+homeBtn('works','全部作品','secondary')+'</div></div></div>';
+    '<div class="workTools"><div class="workModes" role="group" aria-label="对比方式"><button data-mode="100">原生</button><button data-mode="50">滑动对比</button><button data-mode="0">作品</button><button data-mode="pair">并排</button></div>'+
+    '<p class="subtext">'+f.tag+'　·　调整 '+Object.keys(w.p).length+' 项</p><div class="actions">'+action('resumeWork','继续捏脸')+action('poster',icon('down')+'对比海报','primary')+'</div><div class="actions">'+fav(f)+homeBtn('works','全部作品','secondary')+'</div></div></div></div>';
   if(followChallenge?.f===f){
-    $('.workStage').insertAdjacentHTML('beforeend',homeBtn('continueGame',(followChallenge.kind==='climb'?'继续闯关':(followChallenge.kind==='copy'?'继续复刻':followChallenge.kind==='spot'?'继续找茬':'继续双图')+' · 下一题')+icon('arrow'),'secondary nextGame'));
+    $('.workTools').insertAdjacentHTML('beforeend',homeBtn('continueGame',(followChallenge.kind==='climb'?'继续闯关':(followChallenge.kind==='copy'?'继续复刻':followChallenge.kind==='spot'?'继续找茬':'继续双图')+' · 下一题')+icon('arrow'),'secondary nextGame'));
   }
   const box=$('.workCompare'),canvases=box.querySelectorAll('canvas'),side=overlaySide,live=()=>box.isConnected;
   box.toggleAttribute('data-profile',side);

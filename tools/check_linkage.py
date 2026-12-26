@@ -16,7 +16,7 @@ import engine
 # Copy the coordinates immediately as the production mesh reuses its buffer.
 PROBE = """return {draw,pick,measure(side,edits,checkArea=false) {
   const i=+side;
-  const surface=surfaces[i]??=buildSurface(p,side,tiles[i]??=isolate(i));
+  const surface=surfaceFor(i);
   const vertices=surface.project(editingPose({cheekZ:0,...edits},precise));
   if(checkArea){
     const idx=surface.indices;
@@ -92,9 +92,9 @@ def run(dist):
     html, = dist.glob('*.html')
     renderer = engine.make(ROOT / 'vendor' / 'renderer')
     assert renderer in html.read_text('utf-8'), 'Rebuild the game first'
-    assert renderer.count('return {draw,pick};') == 1
+    assert renderer.count('return {draw,pick,warm};') == 1
     probe = renderer.replace('window.CastingRenderer =', 'window.LinkProbe =').replace(
-        'return {draw,pick};', PROBE)
+        'return {draw,pick,warm};', PROBE)
     ids = ['F143', 'M132', 'F37', 'F01', 'M154', 'M01', 'M40', 'F136', 'F05', 'M08']
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL'),

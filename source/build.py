@@ -12,7 +12,7 @@ import engine
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
 VENDOR = ROOT / "vendor"
-TITLE = "正脸挺好的-V3.25-精准交互版"
+TITLE = "正脸挺好的-V3.26-极致手感版"
 STYLES = (
     "style studio spot copy reverse works blind insights photo editor-nav "
     "photo-beauty photo-rating photo-search photo-remake home pair stages reversal "

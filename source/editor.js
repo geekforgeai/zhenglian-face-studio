@@ -1,4 +1,4 @@
-let panelIndex=0, frame=0, origin='', draft={}, editStack=[], gesture, pin, seedEdit=false, sliderStart=null;
+let panelIndex=0, frame=0, origin='', draft={}, editStack=[], redoStack=[], gesture, pin, seedEdit=false, sliderStart=null;
 const lastEdited={};
 function recentFace(k){
   if(k!=='F'&&k!=='M')return null;
@@ -20,12 +20,34 @@ function drawPortrait(c,renderer,side,params){
   if(!ctx||ctx.isContextLost?.()||!renderer.draw(ctx,{x:0,y:0,w:c.width,h:c.height},side,params))
     throw Error('人像绘制失败');
 }
+const idleViews=new WeakMap();
+function prepareEditorView(face,side){
+  const mask=1<<Number(side);
+  if((idleViews.get(face)&mask)||document.hidden)return;
+  idleViews.set(face,idleViews.get(face)|mask);
+  const queue=()=>window.requestIdleCallback?requestIdleCallback(run):setTimeout(run,20);
+  function run(deadline){
+    if(face!==model||currentView!=='edit'||side!==overlaySide||document.hidden){
+      idleViews.set(face,idleViews.get(face)&~mask);
+      return;
+    }
+    if(gesture||comparing||sliderTouch||editZoom?.busy||frame){queue();return}
+    // Split the expensive rest mesh into short batches. The synchronous
+    // path can claim the partial mesh if a gesture arrives between batches.
+    try{
+      const budget=deadline?Math.min(5,deadline.timeRemaining()):4;
+      if(budget<1||!face.warm(side,budget))queue();
+    }catch{} // The normal draw path handles renderer fallback and retry.
+  }
+  requestAnimationFrame(queue);
+}
 function draw(){
   if(model&&currentView==='edit'){
     const c=$('#editor');
     try{
       drawPortrait(c,model,overlaySide,comparing?{}:draft);
       c.dataset.ready=active.id;
+      if(!comparing&&!Object.keys(draft).length)prepareEditorView(model,overlaySide);
     }catch{editorFailure()}
   }
 }
@@ -143,7 +165,8 @@ function editStatus(){
   $('#reset').disabled=!model||!count;
   $('.editPane [data-action=done]').disabled=!model||!count;
   for(const b of layer.querySelectorAll('#zoomSave,#zoomReset'))b.disabled=!model||!count;
-  $('#revert').disabled=!editStack.length;
+  $('#revert').disabled=!model||!editStack.length;
+  $('#redo').disabled=!model||!redoStack.length;
   $('#editNote').textContent=!model?'正在读取人像…':seedEdit?'保存后更新试捏':
     panelIndex===-1?'轻点其他部位切换':
     !count?'轻点选部位，拖动捏脸':'已调整 '+count+' 项';
@@ -167,6 +190,7 @@ function acceptPeerEdit(params,writing=false){
   draftBase={...remote};draft=next;saved[active.id]={...next};
   // Undo snapshots predate the peer edit. Keep at most the active local move.
   editStack=dirty?[{...remote}]:[];
+  redoStack=[];
   sliderPanels();schedule();note('已同步另一页的试捏');
 }
 function checkPeerDraft(){
@@ -174,7 +198,7 @@ function checkPeerDraft(){
 }
 function edit(seed,full=false){
   origin=currentView;currentView='edit';model=null;comparing=false;
-  panelIndex=overlaySide?5:0;gesture=pin=null;editStack=[];sliderStart=null;
+  panelIndex=overlaySide?5:0;gesture=pin=null;editStack=[];redoStack=[];sliderStart=null;
   const stamp=++pending,f=active;dirty=false;enter();
   seedEdit=!!seed;draft=editProtection.begin(f.id,safeParams(seed||saved[f.id]));
   draftBase={...draft};peerPending=false;
@@ -188,6 +212,7 @@ function edit(seed,full=false){
   '<button class="panelToggle" type="button" aria-controls="editPanels" aria-expanded="false">全部</button></div>'+
   '<div class="sliders" role="group"></div><p class="subtext" id="editNote"></p>'+
   '<div class="actions"><button id="revert" aria-label="撤销上次调整">'+icon('undo')+'</button>'+
+  '<button id="redo" aria-label="重做上次调整">'+icon('undo')+'</button>'+
   '<button class="secondary" id="reset" data-action="reset">归零</button>'+fav(f)+action('done','保存作品','primary')+'</div></div></div>'+
   '<div class="blank" id="retryEdit" hidden><p>人像未能显示，调整仍保留在这里。</p><button class="primary">重试</button></div></div>';
   $('.editPane .back').setAttribute('aria-label','返回');
@@ -220,7 +245,8 @@ function edit(seed,full=false){
   const canvas=$('#editor');
   editZoom=mountEditZoom(canvas,f,release);
   loadEditor();
-  $('#revert').onclick=()=>{if(!comparing&&!gesture&&!sliderStart&&editStack.length){draft=editStack.pop();commitDraft();sliderPanels();schedule()}};
+  $('#revert').onclick=()=>stepHistory(editStack,redoStack);
+  $('#redo').onclick=()=>stepHistory(redoStack,editStack);
   $('#switchPerson').onclick=switchEditorPerson;
   mountFineSteps($('.sliders'));
   const hold=$('.hold');
@@ -239,8 +265,33 @@ function switchEditorPerson(){
   close();goGallery(gender,true,full);
 }
 function remember(before){
+  redoStack.length=0;
   editStack.push({...before});if(editStack.length>40)editStack.shift();
 }
+function stepHistory(from,to){
+  if(!from.length||!model||comparing||gesture||sliderStart||sliderTouch||editZoom?.busy)return;
+  to.push({...draft});
+  draft=from.pop();
+  commitDraft();
+  // History changes values only. Keep the focused range mounted so the next
+  // arrow key or shortcut still edits the same parameter.
+  for(const el of layer.querySelectorAll('.sliders [data-param]')){
+    el.value=draft[el.dataset.param]||0;
+    delete el.nextElementSibling.dataset.armed;
+    paintEditRange(el);
+  }
+  editStatus();editZoom?.settle();schedule();
+}
+document.addEventListener('keydown',e=>{
+  if(currentView!=='edit'||!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||e.defaultPrevented||
+     document.querySelector('dialog[open]')||e.target.isContentEditable||
+     e.target.closest?.('textarea,select,input:not([type=range])'))return;
+  const key=e.key.toLowerCase();
+  if(key!=='z'&&key!=='y')return;
+  e.preventDefault();
+  if(key==='y'||e.shiftKey)stepHistory(redoStack,editStack);
+  else stepHistory(editStack,redoStack);
+});
 function commitDraft(){
   sliderStart=null;
   if(!seedEdit){saved[active.id]={...draft};dirty=true;persist()}
@@ -263,12 +314,12 @@ function touchRangeStart(t,e){
   const r=t.input.getBoundingClientRect(),thumb=editZoom?.active?19:24;
   const width=Math.max(1,r.width-thumb),left=r.left+thumb/2;
   const prev=t.input.valueAsNumber,center=left+width*(prev+100)/200;
-  const onThumb=Math.abs(e.clientX-center)<=thumb/2+3;
-  const value=onThumb?prev:Math.round(200*(e.clientX-left)/width-100);
-  t.drag={x:e.clientX,base:Math.max(-100,Math.min(100,value)),width};
+  // A 44px pick-up zone protects the knob. Even outside it, every drag
+  // starts at the existing value. Only a released stationary tap can jump.
+  const tap=Math.abs(e.clientX-center)>22?Math.round(200*(e.clientX-left)/width-100):null;
+  t.drag={x:e.clientX,y:e.clientY,base:prev,width,tap};
   e.preventDefault();
   t.input.setPointerCapture(t.id);
-  touchRangeMove(t,e);
 }
 function touchRangeMove(t,e){
   const {x,base,width}=t.drag;
@@ -277,9 +328,11 @@ function touchRangeMove(t,e){
   // 2px of jitter, then 2px per tick. Blend into ordinary track travel
   // for larger movements, keeping endpoints reachable even on narrow phones.
   const dx=e.clientX-x,d=Math.abs(dx),fine=Math.max(0,d-2)*.5;
+  if(d>2||Math.abs(e.clientY-t.drag.y)>6)t.drag.tap=null;
   const f=Math.min(1,Math.max(0,(d-14)/Math.min(52,Math.max(24,width*.35))));
   const travel=fine+(d*200/width-fine)*f*f*(3-2*f);
-  const value=Math.max(-100,Math.min(100,base+Math.sign(dx)*Math.round(travel)));
+  const next=e.type==='pointerup'&&t.drag.tap!==null?t.drag.tap:base+Math.sign(dx)*Math.round(travel);
+  const value=Math.max(-100,Math.min(100,next));
   if(value===(draft[t.key]||0))return;
   t.input.value=value;
   changeParam({target:t.input,contact:t});
@@ -342,7 +395,7 @@ function mountFineSteps(sliders){
       setValue(input,input.valueAsNumber+Number(step.dataset.tick));
     }else if(out&&out.textContent!=='0'){
       const input=out.previousElementSibling;
-      if(armed===out){disarm();setValue(input,0);return}
+      if(armed===out&&out.hasAttribute('data-armed')){disarm();setValue(input,0);return}
       disarm();armed=out;out.dataset.armed='';timer=setTimeout(disarm,2300);
     }
   };
@@ -506,6 +559,7 @@ function sculptTarget({x,y,pupil,nose,mouth},side){
   // A vertical pull here should lengthen the bangs, not the forehead.
   if(CastingRenderer.hairHit(active,x,y,false))
     return ['发际',null,'hairLine',1,-1,'hairTop'];
+  if(CastingRenderer.frontLockHit(active,x,y))return ['侧发',null,'hairLength',s,1,'hairVolume'];
   if(y< -155)return ['发顶','hairPart','hairTop',1,-1,'hairLine'];
   if(dist>248||(dist>176&&y>140))return ['侧发','hairVolume','hairLength',s,1,'hairTop'];
   if(dist>197&&y> -29&&y<125)return ['耳朵','ear',null,s,1];

@@ -70,6 +70,14 @@
   display:flex;position:absolute;left:calc(var(--zl) + 44px);font-size:14px
 }
 .editPane.zoom-edit .head #editFineHide{position:absolute;right:calc(var(--zr) + 44px)}
+.editPane.zoom-edit .head[data-park]{gap:0;justify-content:flex-start}
+.editPane.zoom-edit .head[data-park="right"]{justify-content:flex-end}
+.editPane.zoom-edit .head[data-park] :is(.turn,#editFineHide,#editFineToggle){
+  position:static;transform:none
+}
+.editPane.zoom-edit .head[data-park] #editFineToggle:active{transform:scale(.96)}
+.editPane.zoom-edit .head[data-park] #editShrink{order:-2}
+.editPane.zoom-edit .head[data-park] .turn{order:-1;margin-right:12px}
 #editFineHide svg{width:21px;height:21px}
 .zoom-edit:not(.fine-open) #editFineHide::after{
   content:"";position:absolute;width:22px;height:2px;border-radius:4px;
@@ -154,7 +162,10 @@
   border-radius:24px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
   user-select:none;-webkit-user-select:none
 }
-.zoomDock{max-height:calc(100% - var(--zt) - var(--zb) - 59px);overflow-y:auto;overscroll-behavior:contain}
+.zoomDock{
+  max-height:calc(100% - var(--zt) - var(--zb) - 59px);
+  overflow-y:auto;overscroll-behavior:contain;container-type:inline-size
+}
 .zoomActions{display:grid;grid-template-columns:1fr 1fr 1.32fr;gap:6px}
 .zoomActions button{
   font:500 14px var(--title);color:white;background:#ffffff19;min-height:42px;
@@ -168,8 +179,8 @@
   overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
   box-shadow:0 14px 58px #1407112b
 }
-.groups-open .sliders{visibility:hidden}
-.fine-top .zoomDock{top:auto;bottom:var(--zb)}
+.groups-open .sliders,.tools-open.dock-alone .sliders{visibility:hidden}
+.dock-bottom .zoomDock{top:auto;bottom:var(--zb)}
 .zoomParts{display:flex;gap:5px;min-width:0}
 .zoomParts button,.zoomGroups button{
   min-width:0;padding:0 4px;min-height:42px;border:0;box-shadow:none;
@@ -194,7 +205,13 @@
   border:0;box-shadow:none;border-radius:28px;color:white;font:500 14px/1.2 var(--title)
 }
 .zoomTools button:disabled{opacity:.45}
-.zoomTools :is(.hold,#revert){position:static!important;visibility:visible!important}
+.zoomTools :is(.hold,#revert,#redo){position:static!important;visibility:visible!important}
+.zoomTools :is(#revert,#redo){
+  background:#20161bb3;color:white;padding:0;border:1px solid #ffffff38;min-width:36px
+}
+.zoomTools :is(#revert,#redo):disabled{opacity:.54}
+.zoomTools :is(#revert,#redo) svg{stroke-width:2.1;width:20px;height:20px}
+.zoomTools #redo svg{transform:scaleX(-1)}
 .zoomTools .hold{width:auto!important;padding:0 12px;touch-action:none;-webkit-touch-callout:none}
 .zoomTools #editPan[aria-pressed=true],.zoomTools .hold.on{background:white;color:var(--wine)}
 .zoomTools .zoomStep{display:flex;align-items:center;background:#ffffff21;border-radius:32px}
@@ -223,8 +240,11 @@
     left:auto;right:var(--zr);top:auto;bottom:var(--zb);width:clamp(269px,43vw,445px)
   }
   .editPane.zoom-edit.fine-left .sliders{left:var(--zl);right:auto}
-  .zoom-edit .zoomDock{top:calc(var(--zt) + 54px);bottom:auto;left:var(--zl);right:auto;width:clamp(269px,43vw,410px)}
-  .zoom-edit.fine-left .zoomDock{right:var(--zr);left:auto}
+  .zoom-edit .zoomDock{
+    top:calc(var(--zt) + 54px);bottom:auto;left:var(--zl);right:auto;
+    width:min(var(--dockRoom,410px),clamp(269px,43vw,410px))
+  }
+  .zoom-edit.dock-right .zoomDock{right:var(--zr);left:auto}
   .zoomDock .zoomTools button{width:38px;min-width:38px}
   .zoomDock .zoomTools .hold{padding:0 8px;font-size:13px}
   .zoomTools output{min-width:33px;font-size:13px}
@@ -282,10 +302,14 @@
   background:linear-gradient(transparent,#1b121528 20% 80%,transparent);
   mask-image:linear-gradient(to right,transparent,#000 12% 88%,transparent)
 }
-.editPane.zoom-edit #editor[data-fade="left"]{mask-image:linear-gradient(to right,transparent,#000 7%)}
-.editPane.zoom-edit #editor[data-fade="right"]{mask-image:linear-gradient(to left,transparent,#000 7%)}
-.editPane.zoom-edit #editor[data-fade="both"]{mask-image:linear-gradient(to right,transparent,#000 7% 93%,transparent)}
-.editPane.zoom-edit #editor[data-soft-top]{mask-image:linear-gradient(to bottom,transparent,#000 6%)}
+.editPane.zoom-edit #editor[data-fade="left"]{--edge:linear-gradient(to right,transparent,#000 7%)}
+.editPane.zoom-edit #editor[data-fade="right"]{--edge:linear-gradient(to left,transparent,#000 7%)}
+.editPane.zoom-edit #editor[data-fade="both"]{--edge:linear-gradient(to right,transparent,#000 7% 93%,transparent)}
+.editPane.zoom-edit #editor[data-fade]{mask-image:var(--edge,none)}
+.editPane.zoom-edit #editor[data-soft-top]{
+  mask-image:linear-gradient(to bottom,transparent,#000 min(6%,32px)),var(--edge,linear-gradient(#000,#000));
+  -webkit-mask-composite:source-in;mask-composite:intersect
+}
 .zoomDock{grid-template-columns:minmax(0,1fr)}
 .zoomTools,.zoomStep{min-width:0}
 @media(orientation:landscape) and (max-width:690px){
@@ -293,4 +317,39 @@
   .zoomDock .zoomTools button{min-width:36px;width:36px;padding:0}
   .zoomDock .zoomTools .hold{font-size:12px;padding-inline:6px;white-space:nowrap}
   .zoomTools output{min-width:31px}
+}
+/* Fit the measured free space, even beside a manually parked panel. */
+@container (max-width:352px){
+  .zoomTools{display:grid;grid-template-columns:repeat(3,minmax(36px,1fr)) auto;gap:4px}
+  .zoomDock .zoomTools button{width:100%;justify-self:center}
+  .zoomDock .zoomTools .hold{width:100%!important}
+  .zoomTools .zoomStep{grid-column:1/-1;grid-row:2;justify-content:space-between}
+  .zoomTools .zoomStep button{max-width:42%}
+}
+@container (max-width:199px){
+  .zoomTools{grid-template-columns:repeat(4,minmax(36px,1fr))}
+  .zoomDock .zoomTools .hold{font-size:0;padding:0}
+  .zoomDock .zoomTools .hold::before{content:"对比";font-size:12px}
+  .zoomActions{gap:3px;grid-template-columns:1fr 1fr 1.4fr}
+  .zoomActions button{min-width:0;padding:0;font-size:12px}
+}
+@media(max-height:355px){
+  .zoomHelp{display:none}
+}
+@media(orientation:landscape) and (max-height:340px){
+  .editPane.zoom-edit .sliders:is([data-eye-target],[data-cheek-locks]){--regularRow:38px}
+}
+@media(orientation:landscape) and (max-width:510px){
+  .editPane.zoom-edit .sliders[data-cheek-locks]{width:255px}
+  .editPane.zoom-edit .sliders[data-cheek-locks] .fineRow{
+    grid-template-columns:50px 36px minmax(0,1fr) 36px 30px
+  }
+  .editPane.zoom-edit .sliders[data-cheek-locks] .fineRow span{font-size:12px}
+}
+/* In very short webviews there is no free slide row above the ends.
+   Only the text is transparent to touch. All controls keep their hit area. */
+@media(orientation:landscape) and (max-height:300px) and (max-width:540px){
+  .editPane.zoom-edit .sliders[data-cheek-locks] .fineRow span{
+    pointer-events:none;justify-content:flex-end
+  }
 }

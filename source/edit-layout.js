@@ -12,6 +12,9 @@ function wantsSide(key,face=active){
 // fractions of available travel, so rotation or a shorter pin panel cannot
 // strand the grip outside a safe area. A tap restores automatic placement.
 function mountFineLayout(pane,sliders,blocked,reset,settle){
+  const header=pane.querySelector('.head');
+  const controls=['#editShrink','.turn','#editFineToggle','#editFineHide','#editTools']
+    .map(selector=>header.querySelector(selector));
   const grip=document.createElement('button');
   grip.type='button';grip.id='editFineMove';
   grip.title='拖动滑块面板，轻点恢复自动避让';
@@ -22,6 +25,32 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
   swap.setAttribute('aria-controls','editor');
   pane.append(grip,swap);
   let manual=null,drag=null,box=null,landing=[];
+  // Evaluate the full 44px touch rectangles, not just the visible glyphs.
+  // Keep the familiar layout if clear. Only pack buttons along an edge
+  // when it exposes more of the photographed feature, without zooming out.
+  function avoidHeader(targets){
+    const bottom=header.offsetHeight-4;
+    const near=targets.filter(([,y,pad])=>y<bottom+pad&&y>bottom-44-pad);
+    if(!near.length){header.removeAttribute('data-park');return}
+    const style=getComputedStyle(header);
+    const start=parseFloat(style.paddingLeft),end=header.clientWidth-parseFloat(style.paddingRight);
+    const widths=controls.map(el=>el.offsetWidth);
+    const total=widths.reduce((sum,w)=>sum+w,0)+12;
+    const normal=[start,start+widths[0],(header.clientWidth-widths[2])/2,
+      end-widths[4]-widths[3],end-widths[4]];
+    const cost=positions=>near.reduce((sum,[x,,pad,weight])=>sum+
+      (positions.some((l,i)=>x>l-pad&&x<l+widths[i]+pad)?weight:0),0);
+    let best=cost(normal),edge='';
+    if(best&&total<=end-start){
+      for(const side of ['right','left']){
+        let left=side==='right'?end-total:start;
+        const hits=cost(widths.map((w,i)=>{if(i===2)left+=12;left+=w;return left-w}));
+        if(hits<best){edge=side;best=hits}
+      }
+    }
+    if(edge)header.dataset.park=edge;
+    else header.removeAttribute('data-park');
+  }
   const clamp=n=>Math.max(0,Math.min(1,n));
   function stopLanding(){
     for(const animation of landing)animation.cancel();
@@ -32,15 +61,15 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     if(sliders.hidden || !pane.classList.contains('zoom-edit')){box=null;return}
     // Resolve actual layout coordinates once here. The transform never
     // participates in layout, so pointermove only writes a pair of styles.
-    const s=getComputedStyle(pane.querySelector('.head'));
+    const s=getComputedStyle(header);
     const left=parseFloat(s.paddingLeft)||0,right=parseFloat(s.paddingRight)||0;
-    const top=pane.querySelector('.head').offsetHeight+34;
+    const top=header.offsetHeight+34;
     const bottom=parseFloat(getComputedStyle(grip).scrollMarginBottom)||12;
     const w=sliders.offsetWidth,h=sliders.offsetHeight;
     const x=sliders.offsetLeft,y=sliders.offsetTop;
     const maxX=Math.max(left,pane.clientWidth-right-w);
     const maxY=Math.max(top,pane.clientHeight-bottom-h);
-    box={x,y,w,h,left,top,maxX,maxY,dx:maxX-left,dy:maxY-top};
+    box={x,y,w,h,left,right,top,maxX,maxY,dx:maxX-left,dy:maxY-top};
     move(manual);
   }
   function overlaps(l,t,offset,[x,y,pad=20]){
@@ -115,16 +144,17 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     settle();
   };
   return {place,cancel,swap,
-    clear(){stopLanding();cancel();box=manual=null;sliders.style.transform=''},
+    clear(){stopLanding();cancel();box=manual=null;sliders.style.transform='';header.removeAttribute('data-park')},
     get busy(){return !!drag},
     get manual(){return !!manual},
     get bounds(){return box},
     avoid(targets){
+      avoidHeader(targets);
       // Test the actual projected hit zones. Moving the grip alone is
       // preferable to relocating all three tracks. Never overwrite manual.
       const b=box;
       if(!b||drag||!targets.length)return;
-      const cost=(l,t,d)=>targets.reduce((n,p)=>n+Number(overlaps(l,t,d,p)),0);
+      const cost=(l,t,d)=>targets.reduce((n,p)=>n+(overlaps(l,t,d,p)?p[3]:0),0);
       let best=cost(b.l,b.t,b.offset),choice=null;
       if(!best)return;
       const x0=b.dx?(b.l-b.left)/b.dx:.5,y0=b.dy?(b.t-b.top)/b.dy:1;

@@ -10,9 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "source"))
 import engine
 
-APIS = r"""return {draw,pick,metrics(side){
-  const i=+side,tile=tiles[i]??=isolate(i);
-  const mesh=surfaces[i]??=buildSurface(p,side,tile);
+APIS = r"""return {draw,pick,warm,metrics(side){
+  const i=+side,mesh=surfaceFor(i),tile=tiles[i];
   const mask=side?null:rootMask(p,tile,split,height,103,113);
   const raw=side?null:portraitInterior(tile,0,0,split,height);
   const ctx=side?p.profile:p.front,[left,start]=p.frames[i];
@@ -35,7 +34,10 @@ APIS = r"""return {draw,pick,metrics(side){
       if(Math.abs(y-49)<52&&Math.abs(side?x-p.earZ:Math.abs(x)-p.earX)<34)
         stats.ear=Math.max(stats.ear,d);
       const cheekLock=side&&face.id==='F139'&&x>56&&x<228&&y<252&&(!key||key==='hairLength');
-      if(!cheekLock&&y>162&&(side?x>0:Math.abs(x)<147))stats.neck=Math.max(stats.neck,d);
+      // F37's platinum bob crosses z=0 just beneath the earlobe. Only the
+      // height of that layer (including edge interpolation) can vary.
+      const lowBob=side&&face.id==='F37'&&x<67&&y<255&&(!key||key==='hairLength');
+      if(!cheekLock&&!lowBob&&y>162&&(side?x>0:Math.abs(x)<147))stats.neck=Math.max(stats.neck,d);
       const bang=!side&&tips&&Math.abs(x)<tips[0]&&y<tips[1]&&
         (!key||key==='hairLine'||key==='hairLength'&&face.id.startsWith('M'));
       if(!bang&&y>=-67&&y<=95&&(side?x>163:Math.abs(x)<147))stats.eye=Math.max(stats.eye,d);
@@ -119,13 +121,14 @@ CHECK = r"""async all=>{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path,
-                        default=ROOT / "dist" / "正脸挺好的-V3.25-精准交互版.html")
+                        default=ROOT / "dist" / "正脸挺好的-V3.26-极致手感版.html")
     parser.add_argument("--all", action="store_true", help="Sample the mesh of every portrait.")
     args = parser.parse_args()
     source = engine.make(ROOT / "vendor" / "renderer")
-    assert source.count("return {draw,pick};") == 1
+    marker = "return {draw,pick,warm};"
+    assert source.count(marker) == 1
     probe = source.replace("window.CastingRenderer =", "window.HairQA =").replace(
-        "return {draw,pick};", APIS)
+        marker, APIS)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"), args=["--enable-unsafe-swiftshader"])
         page = browser.new_page(offline=True)

@@ -81,6 +81,74 @@ def check(page):
     grip.tap()
     assert grip.get_attribute("data-moved") is None
 
+    session.send("Emulation.setSafeAreaInsetsOverride",
+                 {"insets": {"top": 0, "bottom": 0, "left": 0, "right": 0}})
+    page.set_viewport_size({"width": 480, "height": 320})
+    open_face("F96")
+    page.locator("#editTools").tap()
+    assert page.evaluate("""()=>{
+      const dock=document.querySelector('.zoomDock');
+      const controls=document.querySelectorAll(
+        '.zoomTools button,.zoomActions button,.sliders [data-tick]');
+      return controls.length===15 && dock.scrollWidth<=dock.clientWidth &&
+        Array.from(controls).every(b=>{
+          const r=b.getBoundingClientRect();
+          return r.width>=36&&r.height>=38&&b.contains(document.elementFromPoint(
+            r.x+r.width/2,r.y+r.height/2));
+        });
+    }"""), "compact toolbar must leave both +/- buttons accessible"
+    page.locator('.sliders [data-tick="-1"]').first.tap()
+    assert page.evaluate('draft.width===-1')
+    page.locator('#editTools').tap()
+    page.locator('#revert').tap()
+    assert page.evaluate('!draft.width')
+    page.locator('#redo').tap()
+    assert page.evaluate('draft.width===-1')
+    page.locator('#revert').tap()
+
+    # Pan a magnified eye behind the original slider location. Releasing
+    # must move the overlay, not snap back or change the selected zoom.
+    page.set_viewport_size({"width": 568, "height": 320})
+    open_face("F143")
+    page.locator('#editFineToggle').tap()
+    page.locator('[data-zoom-group="2"]').tap()
+    page.evaluate("()=>{for(let i=0;i<6;i++)document.querySelector('#editZoomIn').click()}")
+    before = canvas.bounding_box()
+    touch("Start", (117, 100), (173, 170))
+    touch("Move", (197, 130), (253, 200))
+    touch("Move", (277, 160), (333, 230))
+    touch("End")
+    after = canvas.bounding_box()
+    assert abs(after['width'] - 1280) < 1 and abs(after['x']-before['x']-160) < 1
+    assert page.evaluate("""async()=>{
+      const [top,bottom,cx,eyes,half]=active.row;
+      const w=(await load(active.sheet)).naturalWidth/2-4,h=bottom-top-4;
+      const c=document.querySelector('#editor'),r=c.getBoundingClientRect();
+      const pupils=[-1,1].map(s=>r.x+(cx+s*half-2)*r.width/w);
+      const y=r.y+(eyes-2)*r.height/h;
+      const center=pupils.sort((a,b)=>Math.abs(a-innerWidth/2)-Math.abs(b-innerWidth/2))[0];
+      return Math.abs(center-innerWidth/2)<50 && [-35,0,35].every(dx=>
+        document.elementFromPoint(center+dx,y)===c);
+    }"""), "selected eye obscured after landscape pan"
+
+    # Calibrated lock ends must be draggable even with labels displayed.
+    # These test coordinates refer to the full square at 390px, not CSS.
+    for width, height, inset in ((480, 270, 0), (480, 320, 0), (568, 320, 0), (844, 390, 59)):
+        page.set_viewport_size({"width": width, "height": height})
+        session.send("Emulation.setSafeAreaInsetsOverride", {"insets": {
+            "top": 0, "bottom": 17 if inset else 0, "left": inset, "right": inset}})
+        open_face("F142")
+        r = canvas.bounding_box()
+        for a, b in ((298, 285), (307, 281)):
+            x = r["x"] + a * r["width"] / 390
+            y = r["y"] + b * r["height"] / 390
+            assert page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id==='editor'",
+                                 [x, y]), (width, x, y)
+            touch("Start", (x, y))
+            touch("Move", (x, y+24))
+            assert page.evaluate("draft.hairLength>0"), (width, a, page.evaluate("draft"))
+            touch("Cancel")
+
 
 if __name__ == "__main__":
     url = next((Path(__file__).resolve().parents[1] / "dist").glob("*.html")).as_uri()
@@ -96,4 +164,4 @@ if __name__ == "__main__":
         check(page)
         assert not errors, errors
         browser.close()
-        print("PASS: fringe vs chin hit targets, manual panel parking and eye clearance at 4x")
+        print("PASS: fringe, panel parking, 4x pan, compact tools and undo / redo")

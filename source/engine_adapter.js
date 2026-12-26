@@ -76,7 +76,7 @@ function open(img, female, row, precise = true, face) {
   const p = {
     ...subjects[sex], style: sex, exposed: true, precise, size: [w, h],
     cut: precise ? {
-      kind: cutFor(face), disabled: hairRules(face), fringe: fringes[face?.id],
+      id: face?.id, kind: cutFor(face), disabled: hairRules(face), fringe: fringes[face?.id],
       lock: cheekLocks[face?.id],
       plait: plaitSide[face?.id], patch: rootPatches[face?.id],
     } : null,
@@ -87,7 +87,7 @@ function open(img, female, row, precise = true, face) {
       top + ty - kh * (female ? 100 : 98), kh],
   };
 
-  const tiles = [], surfaces = [], originals = [];
+  const tiles = [], surfaces = [], originals = [], building = [];
   const projected = [false,false];
   // Undo the display crop, then pick a rest-space landmark on the current
   // mesh. Neutral draws bypass the mesh, including after undo and compare.
@@ -117,6 +117,31 @@ function open(img, female, row, precise = true, face) {
     // clamped to its own edges, even when scaling up the unedited preview.
     tile.getContext('2d').drawImage(img, -left, -y);
     return tile;
+  }
+
+  function surfaceFor(view, until) {
+    if (surfaces[view]) return surfaces[view];
+    const tile = tiles[view] ??= isolate(view);
+    const rows = building[view] ??= buildSurface(p, !!view, tile);
+    do {
+      const step = rows.next();
+      if (step.done) {
+        building[view] = null;
+        return surfaces[view] = step.value;
+      }
+    } while (!until || performance.now() < until);
+    return null;
+  }
+
+  // Only the active editor asks for idle work. Never change the neutral
+  // image, the last visible mesh used for picking, or a saved parameter.
+  function warm(side, budget) {
+    const view = Number(!!side);
+    if (surfaces[view]) {
+      if (!renderer && !projected[view]) deform(surfaces[view], {cheekZ: 0}, precise);
+      return true;
+    }
+    return !!surfaceFor(view, performance.now() + budget) && !!renderer;
   }
 
   function draw(ctx, {x, y, w, h}, side, ticks = {}) {
@@ -153,8 +178,7 @@ function open(img, female, row, precise = true, face) {
       projected[view]=false;
       return true;
     }
-    const tile = tiles[view] ??= isolate(view);
-    const surface = surfaces[view] ??= buildSurface(p, !!side, tile);
+    const surface = surfaceFor(view);
     const image = deform(surface, values, precise);
     // Contact-sheet seams vary by a pixel or two. Match the unedited gallery.
     ctx.imageSmoothingQuality='high';
@@ -162,8 +186,8 @@ function open(img, female, row, precise = true, face) {
     projected[view]=true;
     return true;
   }
-  return {draw,pick};
+  return {draw,pick,warm};
 }
 
-window.CastingRenderer = Object.freeze({open, hairKind, hairRules, hairSide, hairFocus, hairRootFocus, isFringe, fringeFocus, hairHit,
+window.CastingRenderer = Object.freeze({open, hairKind, hairRules, hairSide, hairFocus, hairRootFocus, isFringe, fringeFocus, hairHit, frontLockHit,
   keys: Object.freeze(keys.slice())});

@@ -1,4 +1,4 @@
-"""Check the photographed fringe edge and F139's shorter profile layer."""
+"""Check the photographed fringe, layered tips and their neighbouring skin."""
 import argparse
 import os
 from pathlib import Path
@@ -9,6 +9,15 @@ from playwright.sync_api import sync_playwright
 # Independent landmarks measured on 390px neutral front tiles.
 TIPS = {"F33": 124, "F37": 101, "F120": 148, "F135": 118,
         "F139": 131, "M33": 134, "M137": 162}
+WISPS = {
+    "F45": [(170, 113)], "F52": [(163, 111)], "F104": [(237, 100)],
+    "F110": [(193, 118), (235, 104)], "F131": [(188, 126)],
+    "F142": [(211, 140), (194, 139), (231, 143)],
+    "M23": [(168, 89)], "M27": [(207, 111)], "M39": [(223, 91)],
+    "M51": [(189, 104)], "M63": [(203, 101)], "M102": [(236, 79)],
+    "M112": [(217, 117)], "M134": [(205, 125)], "M140": [(231, 127)],
+    "M149": [(214, 111)], "M153": [(168, 92)],
+}
 PIXELS = r"""async rows=>{
   const results=[];
   for (const [id,edge] of Object.entries(rows)){
@@ -42,6 +51,21 @@ PIXELS = r"""async rows=>{
       results.push([id,'cheekLock',count(a,b,153,250,233,281),count(a,b,116,167,146,218),
          count(a,b,243,135,309,224),count(a,b,264,235,318,287),count(a,b,133,315,190,363)]);
     }
+    if(id==='F142'){
+      // Hair length now follows the short side locks, independently of the
+      // fringe. The eye, cheek, ear and jaw must stay put.
+      const a=draw('hairLength',-70),b=draw('hairLength',70);
+      results.push([id,'left',count(a,b,101,269,137,306),count(a,b,145,90,264,313)]);
+      results.push([id,'right',count(a,b,292,269,321,306),count(a,b,306,172,334,224)]);
+    }
+    if(id==='F37'){
+      // Measure the rear and under-ear edge separately. A length change at
+      // the back alone used to rotate the lower edge around the earlobe.
+      const a=draw('hairLength',-70,true),b=draw('hairLength',70,true);
+      const rear=count(a,b,66,253,95,280),tip=count(a,b,118,253,147,280);
+      results.push([id,'bobRear',rear,count(a,b,133,142,176,222),count(a,b,173,234,210,270)]);
+      results.push([id,'bobTip',tip,count(a,b,123,304,172,337)]);
+    }
   }
   return results;
 }"""
@@ -63,7 +87,7 @@ def check_touches(page):
         touch("Cancel", x, y)
         assert page.evaluate("!Object.keys(draft).length && !editStack.length")
 
-    for person, edge in TIPS.items():
+    for person in [*TIPS, *WISPS]:
         page.evaluate("""id=>{close();active=faces[id];overlaySide=false;edit(null,true)}""", person)
         page.wait_for_selector(f'.zoom-edit #editor[data-ready="{person}"]')
         # Test the portrait itself, independently of the panel layout.
@@ -75,9 +99,11 @@ def check_touches(page):
             # These are the six originally reported screen positions.
             for x in ([99, 175, 251] if person == "F120" else [106, 182, 258]):
                 stroke(x, 304 if person == "F120" else 276, "hairLine")
-        x = box["x"] + box["width"] * .51
-        y = box["y"] + box["height"] * (edge - 3) / 390
-        stroke(x, y, "hairLine")
+        points = WISPS[person] if person in WISPS else [(.51 * 390, TIPS[person] - 3)]
+        for px, py in points:
+            x = box["x"] + box["width"] * px / 390
+            y = box["y"] + box["height"] * py / 390
+            stroke(x, y, "hairLine")
         # Outer brow and eye picks must remain available beside the fringe.
         labels = page.evaluate("""async()=>{
           const [a,b,c,e,d]=active.row, w=(await load(active.sheet)).naturalWidth>>1;
@@ -86,14 +112,24 @@ def check_touches(page):
         }""")
         assert labels == ["眉形", "眼睛"], (person, labels)
 
-    person = "F139"
-    page.evaluate("()=>{close();active=faces.F139;overlaySide=true;edit(null,true)}")
-    page.wait_for_selector('.zoom-edit #editor[data-ready="F139"]')
-    if page.locator("#sculptSliders").is_visible():
-        page.locator("#editFineHide").tap()
-    page.wait_for_timeout(90)
-    box = page.locator("#editor").bounding_box()
-    stroke(box["x"] + .54 * box["width"], box["y"] + .66 * box["height"], "hairLength")
+    for person, side, points in [
+        ("F139", True, [(211, 257)]),
+        ("F37", True, [(137, 259), (75, 258)]),
+        ("F142", False, [(114, 290), (298, 285), (307, 281)]),
+        ("M51", True, [(96, 303)]),
+        ("F70", True, [(123, 340)]),
+    ]:
+        page.evaluate("""([id,side])=>{close();active=faces[id];overlaySide=side;edit(null,true)}""",
+                      [person, side])
+        page.wait_for_selector(f'.zoom-edit #editor[data-ready="{person}"]')
+        page.evaluate("()=>{for(let n=0;n<8;n++)document.querySelector('#editZoomOut').click()}")
+        if page.locator("#sculptSliders").is_visible():
+            page.locator("#editFineHide").tap()
+        page.wait_for_timeout(90)
+        box = page.locator("#editor").bounding_box()
+        for px, py in points:
+            stroke(box["x"] + box["width"] * px / 390,
+                   box["y"] + box["height"] * py / 390, "hairLength")
 
 
 def main():
@@ -112,12 +148,12 @@ def main():
         page.goto(html.resolve().as_uri() + "?edit=full", wait_until="domcontentloaded")
         page.wait_for_selector(".zoom-edit #editor[data-ready]")
         check_touches(page)
-        for person, key, changed, *protected in page.evaluate(PIXELS, TIPS):
+        for person, key, changed, *protected in page.evaluate(PIXELS, {**TIPS, "F142": 140, "F110": 118}):
             assert changed > (900 if key == "cheekLock" else 120), (person, key, changed)
             assert not any(protected), (person, key, protected)
         assert not errors, errors[:3]
         browser.close()
-    print("PASS: 7 fringes, original drag points, brow and pupil guards, short cheek lock")
+    print("PASS: 24 fringes, original drag points, protected eyes and skin, short layered tips")
 
 
 if __name__ == "__main__":

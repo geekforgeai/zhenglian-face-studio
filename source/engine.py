@@ -28,6 +28,12 @@ def make(src28: Path) -> str:
     return hair;
   }''')
     surface = section("function buildSurface(", "// One entry per pose.")
+    # Yield between complete row batches. A draw can finish the same builder
+    # synchronously if the player starts editing before the idle pass finishes.
+    row_loop = "for(let row=0;row<rows;row++){"
+    assert surface.count(row_loop) == 1
+    surface = surface.replace("function buildSurface(", "function* buildSurface(").replace(
+        row_loop, row_loop + "\n    if(row && row%4===0)yield;")
     marker = "});\n        weightsAt[i]=Math.max(weightsAt[i],hair*fade);"
     assert surface.count(marker)==1 and surface.count('const forces=')==1
     surface = surface.replace('const forces=', '''const partMask=p.precise&&!side&&p.cut.kind!=='none'

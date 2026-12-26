@@ -36,13 +36,24 @@ def check(page):
     slider = page.locator(WIDTH)
     page.goto(URL, wait_until="domcontentloaded")
     page.wait_for_selector(".zoom-edit #editor[data-ready]")
-    for w, h in ((390, 844), (320, 568), (852, 393), (568, 320)):
+    for w, h in ((390, 844), (320, 568), (430, 932), (844, 390), (568, 320)):
         page.set_viewport_size({"width": w, "height": h})
         page.wait_for_timeout(140)
         open_face("F143")
         r = slider.bounding_box()
         x, y = r["x"] + r["width"]/2, r["y"] + r["height"]/2
         for sign in (1, -1):
+            # Straddling the old 12.5px threshold must not change the result.
+            # A long drag that comes back to the initial point is not a tap.
+            for offset in (12, 13, 22, 26):
+                start = x + sign*offset
+                touch("Start", (start, y))
+                assert sample() == [0]*3, (w, offset, sample())
+                touch("Move", (start + sign*4, y))
+                assert sample() == [sign]*3, (w, offset, sample())
+                touch("Move", (start, y))
+                touch("End")
+                assert sample() == [0]*3 and page.evaluate("!editStack.length")
             touch("Start", (x, y))
             for distance, expected in ((1, 0), (2, 0), (4, 1), (8, 3), (12, 5)):
                 touch("Move", (x + sign*distance, y))
@@ -65,16 +76,47 @@ def check(page):
         page.locator("#revert").tap()
         assert sample() == [0]*3
         assert page.evaluate("!editStack.length && !readState().edits[active.id]?.width")
-    # Preserve keyboard access and immediate track taps away from the thumb.
+        page.locator("#redo").tap()
+        assert sample() == [5]*3
+        assert page.evaluate("!redoStack.length && readState().edits[active.id].width===5")
+        page.locator("#revert").tap()
+    # Track taps are provisional until release. Cancellation preserves redo.
     page.set_viewport_size({"width": 390, "height": 844})
     open_face("F143")
+    r = slider.bounding_box()
+    xt, yt = r["x"] + r["width"]*.8, r["y"] + r["height"]/2
+    touch("Start", (xt, yt))
+    assert sample() == [0]*3
+    touch("Cancel")
+    assert sample() == [0]*3
     slider.press("ArrowRight")
     assert sample() == [1]*3
     slider.press("ArrowLeft")
     assert sample() == [0]*3
     r = slider.bounding_box()
-    slider.tap(position=dict(x=r["width"]*.8, y=r["height"]/2))
+    touch("Start", (xt, yt))
+    assert sample() == [0]*3
+    touch("End")
     assert sample()[0] > 50
+    jumped = sample()
+    page.locator("#editShrink").tap()
+    page.locator("#revert").tap()
+    assert sample() == [0]*3
+    page.locator("#redo").tap()
+    assert sample() == jumped
+    page.locator("#reset").tap()
+    assert sample() == [0]*3
+    page.locator("#revert").tap()
+    assert sample() == jumped
+    page.locator("#revert").tap()
+    assert sample() == [0]*3
+    slider.press("ArrowRight")
+    assert sample() == [1]*3 and page.locator("#redo").is_disabled()
+    for key, expected in (("ArrowRight", 2), ("Control+z", 1), ("Control+z", 0),
+                          ("Control+Shift+z", 1), ("Control+y", 2), ("ArrowLeft", 1)):
+        page.keyboard.press(key)
+        assert sample() == [expected]*3, (key, sample())
+        assert slider.evaluate("input=>document.activeElement===input")
     # A pull on the lower edge of a fringe must not reshape the forehead.
     open_face("F120")
     page.locator("#editFineHide").tap()
@@ -102,6 +144,6 @@ if __name__ == "__main__":
             page.on("pageerror", lambda e: errors.append(str(e)))
             check(page)
             assert not errors, errors
-            print("PASS fine drag, full travel, undo, keyboard, track taps and fringe drag")
+            print("PASS relative drag, travel, undo/redo, keyboard, released track taps and fringe drag")
         finally:
             browser.close()

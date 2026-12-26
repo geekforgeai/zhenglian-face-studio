@@ -1,11 +1,11 @@
-"""V3.25 first launch, multi-tab blind run, move budgets and spot tiers in offline Chrome."""
+"""V3.26 first launch, multi-tab blind run, move budgets and spot tiers in offline Chrome."""
 from playwright.sync_api import sync_playwright
 import os, time, sys
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 src=root/'source'
 qa=root/'dist'/'test-results';qa.mkdir(exist_ok=True)
-html=root/'dist'/'正脸挺好的-V3.25-精准交互版.html'
+html=root/'dist'/'正脸挺好的-V3.26-极致手感版.html'
 pw=sync_playwright().start()
 browser=pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL'),headless=True,args=['--disable-background-networking','--enable-unsafe-swiftshader'])
 ctx=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2,offline=True,accept_downloads=True)
@@ -209,4 +209,4 @@ for i,(n,chances) in enumerate([(8,5),(10,4),(14,3),(18,3)]):
 print('Spot: up to 8, 10, 14, 18 marks, 5/4/3/3 chances, switching, replay and no score inflation OK')
 assert not errors and not outgoing,(errors,outgoing)
 browser.close();pw.stop()
-print('PASS: V3.25 offline challenges')
+print('PASS: V3.26 offline challenges')

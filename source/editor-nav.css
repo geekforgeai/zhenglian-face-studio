@@ -1,6 +1,21 @@
 /* Wide editors already show all groups. On phones the same buttons
    switch between a single row and a grid over the portrait. */
 .editPane .panelCaption,.editPane .panelToggle{display:none}
+.editPane #redo svg{transform:scaleX(-1)}
+.editPane .editor .actions :is(#revert,#redo){
+  flex:none;position:static;min-width:var(--cc-act);min-height:var(--cc-act);
+  padding:0;border:0;border-radius:50%;background:var(--cc-soft);color:var(--ink)
+}
+.editPane .editor .actions :is(#revert,#redo):enabled{
+  background:var(--wine);color:white
+}
+.editPane :is(#revert,#redo) svg{width:21px;height:21px;stroke-width:2}
+.editPane .editor{container-type:inline-size}
+@container (max-width:345px){
+  .editPane .editor .actions{gap:5px;--cc-act:44px}
+  .editPane .editor .actions #reset{padding:0 8px}
+  .editPane .editor .actions [data-action=done]{padding-inline:2px;font-size:14px}
+}
 .editPane .panels button.active{background:var(--wine);color:#fff}
 @media(max-width:700px){
   .editPane .panelNav{

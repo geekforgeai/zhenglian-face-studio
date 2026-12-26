@@ -1,4 +1,4 @@
-"""Check menu target ownership and the photo download action on small viewports."""
+"""Check menu targets, photo download, saved work controls and face selection."""
 import base64
 import os
 from pathlib import Path
@@ -102,6 +102,94 @@ def check_export(page):
     assert export.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
 
 
+def check_saved_work(page):
+    resize(page, 568, 320)
+    page.locator("#calmHead .calmGrid").tap()
+    page.locator("#hub [data-hub-tab=make]").tap()
+    page.locator("#hub [data-go=free]").tap()
+    page.wait_for_selector("#editor[data-ready]")
+    page.locator('.sliders [data-tick="1"]:visible').first.tap()
+    page.locator(".editPane [data-action=done]").tap()
+    page.wait_for_selector(".workStage canvas[data-loaded]")
+    cdp = page.context.new_cdp_session(page)
+    sizes = SIZES + ((480, 320),)
+
+    def device(width, height):
+        resize(page, width, height)
+        notch = width >= 844
+        cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {
+            "left": 47 if notch else 0, "right": 47 if notch else 0,
+            "bottom": 21 if notch else 0,
+        }})
+
+    # Locator.tap() can silently scroll an offscreen button into view. Test
+    # hit ownership before using it, both here and in the picker below.
+    for w, h in sizes:
+        device(w, h)
+        assert page.evaluate("""() => {
+            const pane = document.querySelector('.workDetail');
+            const pic = pane.querySelector('.workCompare').getBoundingClientRect();
+            const tools = pane.querySelector('.workTools').getBoundingClientRect();
+            if (innerWidth > innerHeight && (tools.left < pic.right || pic.height < 180)) return false;
+            return [...pane.querySelectorAll('button')].every(b => {
+                const r=b.getBoundingClientRect();
+                return r.top>=0 && r.bottom<=innerHeight && r.height>=38 &&
+                    b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            });
+        }"""), (w, h, "work controls")
+
+    def swipe(dx, dy):
+        rect = page.locator(".workCompare").bounding_box()
+        for i in range(6):
+            point = {"x": rect["x"] + rect["width"] * .78 + dx*i/5,
+                     "y": rect["y"] + rect["height"] * .74 + dy*i/5, "id": 1}
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": "touchMove" if i else "touchStart", "touchPoints": [point],
+            })
+            page.wait_for_timeout(30)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    # Simulate a short portrait window with room to scroll. A vertical swipe
+    # must leave the wipe at the original position, even if it began far away.
+    device(320, 400)
+    slider = page.locator("[data-work-split]")
+    swipe(-3, -110)
+    page.wait_for_function("document.querySelector('#overlay').scrollTop > 20")
+    assert slider.input_value() == "50"
+    device(568, 320)
+    swipe(-140, 2)
+    assert 20 <= int(slider.input_value()) <= 30
+    page.locator(".workDetail .turn").tap()
+    page.wait_for_selector(".workStage canvas[data-loaded]")
+    assert 20 <= int(slider.input_value()) <= 30
+    page.locator(".workModes [data-mode=pair]").tap()
+    assert slider.is_hidden()
+    page.locator("[data-action=resumeWork]").tap()
+    page.wait_for_selector("#editor[data-ready]")
+    page.locator("#switchPerson").tap()
+    page.wait_for_selector("#grid canvas[data-loaded]")
+    for w, h in sizes:
+        device(w, h)
+        assert page.evaluate("""() => {
+            const photo = document.querySelector('#grid [data-view]');
+            const r = photo.getBoundingClientRect();
+            const row = [...document.querySelectorAll('#grid [data-view]')].filter(
+                b => b.getBoundingClientRect().top === r.top);
+            return (innerWidth <= innerHeight || row.length>=3) && r.bottom<=innerHeight &&
+                row.every(b => {
+                    const a=b.getBoundingClientRect();
+                    return b.contains(document.elementFromPoint(a.x+a.width/2, a.y+a.height/2));
+                });
+        }"""), (w, h, "first portrait row")
+    device(568, 320)
+    page.locator("#bar [data-filter=F]").tap()
+    page.locator("#search").fill("F139")
+    page.wait_for_selector('#grid canvas[data-loaded=F139]')
+    page.locator("#grid [data-view=F139]").tap()
+    page.wait_for_selector("#editor[data-ready]")
+    assert page.evaluate("active.id") == "F139"
+
+
 def main():
     dist = Path(__file__).resolve().parents[1] / "dist"
     url = next(dist.glob("*.html")).as_uri()
@@ -109,7 +197,7 @@ def main():
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"),
                                     args=["--enable-unsafe-swiftshader"])
         errors = []
-        for test in (check_menu, check_export):
+        for test in (check_menu, check_export, check_saved_work):
             page = browser.new_page(viewport={"width": 390, "height": 844},
                                     has_touch=True, is_mobile=True, offline=True,
                                     reduced_motion="reduce")
@@ -120,7 +208,7 @@ def main():
             page.close()
         assert not errors, errors[:3]
         browser.close()
-    print("PASS: 8 viewports, menu icon and label targets, blind, daily and photo export")
+    print("PASS: menu targets, blind, daily, photo export, saved work gestures and face selection")
 
 
 if __name__ == "__main__":

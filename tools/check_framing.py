@@ -28,6 +28,15 @@ BATCH = """async ids => {
     }
     const check=(ok,name)=>{if(!ok)failures.push([id,name,innerWidth,innerHeight])};
     if(innerHeight>innerWidth)check(clear(cx,lips+.49*(lips-y)),'chin');
+    // A transparent header still captures a touch even when its glyph is
+    // well above the pupil. Check the default crop, before picking a group.
+    const pupils=()=>[-1,1].every(s=>clear(cx+s*half,y));
+    check(pupils(),'overview eyes');
+    document.querySelector('#editFineHide').click();
+    check(pupils(),'overview eyes without sliders');
+    document.querySelector('#editFineHide').click();
+    choose(18);
+    check(clear(cx,y-1.18*(lips-y)),'crown');
     choose(2);
     if(innerHeight>innerWidth)check([-1,1].every(s=>clear(cx+s*half,y)),'normal eyes');
     const btn=document.querySelector('#editSwapEye');
@@ -154,17 +163,19 @@ def main():
         page.evaluate("()=>{resetAll();close()}")
         failures = []
         cdp = page.context.new_cdp_session(page)
-        for w, h, inset in [(390, 844, 0), (320, 568, 0), (568, 320, 0), (852, 393, 59)]:
+        for w, h, inset in [(390, 844, 0), (320, 568, 0), (568, 320, 0), (480, 320, 0),
+                            (667, 375, 0), (852, 393, 59)]:
             page.set_viewport_size({'width': w, 'height': h})
             cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {
                 'left': inset, 'right': inset, 'top': 0, 'bottom': 21 if inset else 0}})
             page.wait_for_timeout(120)
-            sample = ids if w == 390 else ['F143', 'F154', 'F37', 'F19', 'M154', 'M01', 'M40']
+            sample = ids if w in (390, 568) else [
+                'F143', 'F154', 'F37', 'F19', 'F96', 'F139', 'M38', 'M154', 'M01', 'M40']
             for i in range(0, len(sample), 16):
                 failures += page.evaluate(BATCH, sample[i:i+16])
         assert not errors, errors[:3]
         assert not failures, (len(failures), failures[:14])
-        print('PASS: 308 faces, 4x eye switching, shrink to 1x, chin and panel restore')
+        print('PASS: 308 portrait and landscape faces, eyes, crown, 4x eye switching, 1x and panel restore')
         browser.close()
 
 
