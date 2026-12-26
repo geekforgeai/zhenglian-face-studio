@@ -69,6 +69,7 @@ python tools/check_linkage.py
 python tools/check_hair_ui.py
 python tools/check_hair_mesh.py --all
 python tools/check_hair_pixels.py --all
+python tools/check_hair_pixels.py --software-canvas
 python tools/check_challenges.py
 ```
 

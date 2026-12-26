@@ -67,6 +67,7 @@ function isFringe(face) {
 const rootPatches={
   F98:[.509,.125,.148,.116],
   F101:[.506,.103,.164,.096],
+  M16:[.50,.125,.155,.11],
   M149:[.498,.119,.144,.108]
 };
 function rootMask(p,tile,w,h,cols,rows) {

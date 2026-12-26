@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = (
     "F01 F19 F29 F37 F71 F97 F98 F101 F119 F120 F136 F139 F143 F149 F153 "
-    "M25 M35 M38 M40 M96 M109 M125 M142 M149"
+    "M16 M25 M35 M38 M40 M96 M109 M125 M142 M149"
 ).split()
 
 MEASURE = """async ids=>{
@@ -65,10 +65,14 @@ def main():
     parser.add_argument("html", nargs="?", type=Path,
                         default=ROOT / "dist" / "正脸挺好的-V3.24-极致精修版.html")
     parser.add_argument("--all", action="store_true", help="Check every enabled hair slider.")
+    parser.add_argument("--software-canvas", action="store_true",
+                        help="Force the CPU rasterizer for the 2D scalp mask.")
     args = parser.parse_args()
+    flags = ["--enable-unsafe-swiftshader"]
+    if args.software_canvas:
+        flags.append("--disable-accelerated-2d-canvas")
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"),
-                                     args=["--enable-unsafe-swiftshader"])
+        browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"), args=flags)
         page = browser.new_page(offline=True)
         page.goto(args.html.resolve().as_uri() + "?edit=full", wait_until="domcontentloaded")
         page.wait_for_selector(".zoom-edit #editor[data-ready]")
@@ -87,7 +91,7 @@ def main():
         if key == "hairLength" and person in {"M25", "M38", "M109", "M142"}:
             assert side, person
             floor = 400
-        if key == "hairPart" and person in {"F98", "F101", "M149"}:
+        if key == "hairPart" and person in {"F98", "F101", "M16", "M149"}:
             floor = 200
         assert min(neg, pos) >= floor, (person, key, side, neg, pos)
     print(f"PASS: {len(ids)} faces, {len(rows)} hair controls in both directions, part protection")

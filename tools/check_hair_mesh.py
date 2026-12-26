@@ -35,9 +35,9 @@ APIS = r"""return {draw,pick,metrics(side){
         stats.shoulder=Math.max(stats.shoulder,d);
       if(key==='hairPart'&&!side){
         const col=j/6%103,row=Math.floor(j/618);
-        // Only the three manually verified interior scalp patches may
+        // Only the four manually verified interior scalp patches may
         // correct the flood fill. Check the original guard everywhere else.
-        const patch=['F98','F101','M149'].includes(face.id)&&col>=35&&col<=69&&row>=3&&row<28;
+        const patch=['F98','F101','M16','M149'].includes(face.id)&&col>=35&&col<=69&&row>=3&&row<28;
         if(mask(col,row)<=2||(!patch&&raw(col,row)<=2)||Math.abs(x)>180||y>=-95)
           stats.contour=Math.max(stats.contour,d);
         stats.vertical=Math.max(stats.vertical,Math.abs(dy));

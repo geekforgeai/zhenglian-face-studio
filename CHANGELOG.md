@@ -1,5 +1,10 @@
 # 版本记录
 
+## [3.24.1](https://github.com/geekforgeai/zhenglian-face-studio/releases/tag/v3.24.1) · 浅色发根修正
+
+- 修正部分设备把 M16 浅金色发根识别为背景，导致左右偏分几乎没有变化的问题。
+- 将 M16 纳入偏分和头型保护专项检查，增加关闭 2D 画布硬件加速的回归测试。
+
 ## [3.24.0](https://github.com/geekforgeai/zhenglian-face-studio/releases/tag/v3.24.0) · 极致精修版
 
 保留 308 位人物、180 张重塑底片、原有模式、存档键和角色 ID。原有刻度可继续使用，编辑器联动和头发范围更新后，旧作品的局部外观可能略有变化。
