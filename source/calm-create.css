@@ -348,3 +348,12 @@
   padding-inline:7px;bottom:6px;min-height:38px;font-size:12px;
 }
 .editPane.scroll-edit:not(.zoom-edit) #editor{touch-action:pan-y}
+.editPane:not(.zoom-edit) .fineRow span{line-height:1.12;text-wrap:balance}
+.editPane:not(.zoom-edit) .imagebox.left-plait #switchPerson{
+  top:12px;bottom:auto;left:8px;padding-inline:8px
+}
+.editPane:not(.zoom-edit) .imagebox.right-plait .hold{
+  right:4px;bottom:6px;min-width:48px;min-height:48px;
+  padding:0 2px;line-height:1.1;white-space:normal;max-width:48px;
+  font-size:13px;text-wrap:balance
+}

@@ -82,9 +82,15 @@ function fringeEdge(path,x){
 // second X. The last few pixels select the strand but stay pinned so a
 // downward pull can't bend a visible brow or push a curl into the eye.
 const curlPaths={
-  M06:[-99,-58,-65,-53,-46,-34,-38,-16],
-  M54:[-165,76,-123,61,-86,39,-68,21],
-  M154:[-169,41,-126,53,-91,49,-58,31,-33,16]
+  F04:[[-155,-21,-119,-32,-75,-40],[-159,3,-107,15,-61,26,-39,32]],
+  F47:[[-166,-64,-126,-77,-77,-86],[-165,40,-121,56,-74,65]],
+  M06:[[-99,-58,-65,-53,-46,-34,-38,-16]],
+  M15:[[-168,-27,-126,-44,-79,-51,-38,-38]],
+  M23:[[-116,-19,-73,-32,-46,-45],[-116,5,-72,9,-37,-12,-29,-29]],
+  M43:[[-155,-101,-121,-87,-91,-91,-61,-101]],
+  M54:[[-165,76,-123,61,-86,39,-68,21]],
+  M153:[[-160,-41,-97,-18,-53,-7,-34,-5]],
+  M154:[[-169,41,-126,53,-91,49,-58,31,-33,16]]
 };
 function curlHit(path,x,y){
   return y>=path[0]&&y<=path[path.length-2]+6&&Math.abs(x-fringeEdge(path,y))<15;
@@ -97,6 +103,14 @@ const tiedRoots = new Set(('F10 F14 F18 F22 F26 F30 F32 F34 F49 F55 F63 F67 F71 
 // A single plait drapes over a specific shoulder. Never apply a matching
 // stretch to the empty shoulder. Some are visible only in the profile.
 const plaitSide={F19:-1,F29:1,F42:-1,F101:1,F136:-1,F147:1};
+// Paired plaits have unequal offsets from the chin. Left and right are
+// sampled separately, in the same space as picking and strand motion.
+// [inner edge, outer edge, centre of the lower strand] for each shoulder.
+const twinPlaits={
+  F31:[[139,237,188],[128,225,171]],
+  F34:[[128,184,160],[121,174,150]],
+  F126:[[147,237,198],[127,222,170]]
+};
 // The visible tips on these photos lie behind the cheek or the ear.
 // Calibrated once by comparing both signs on each rendered angle, so there
 // is no extra decoding, canvas readback or camera switching during a drag.
@@ -125,6 +139,7 @@ function fringeFocus(face) {
 // frontal mesh space [inner X, outer X, tip Y, travel]. Above the ends the
 // visible jaw flares outwards, so the lower bound follows that contour.
 const frontLocks={
+  F04:[134,269,246,30], F95:[126,262,245,30],
   F27:[153,249,248,31], F37:[148,230,158,18], F45:[153,239,307,29],
   F59:[155,240,216,31],
   F70:[155,344,255,34], F92:[154,272,253,30], F98:[160,295,254,31],
@@ -136,7 +151,11 @@ function jawEdge(lock,y){
   return lock[0]+32*smooth((231-y)/94);
 }
 function frontLockHit(face,x,y){
-  const plait=plaitSide[face?.id];
+  const pair=twinPlaits[face?.id],plait=plaitSide[face?.id];
+  if(pair){
+    const [lo,hi]=pair[x<0?0:1],d=Math.abs(x);
+    return y>154&&y<385&&d>lo+39*smooth((241-y)/100)&&d<hi;
+  }
   if(plait){
     const d=x*plait;
     return y>145&&y<395&&d>141+39*smooth((248-y)/103)&&d<244;
@@ -171,8 +190,8 @@ function hairHit(face,x,y,side) {
     const [z,level,rx,ry]=lock;
     return Math.abs(370-x-z)<rx && Math.abs(y-level)<ry;
   }
-  const curl=curlPaths[face?.id];
-  if(curl&&curlHit(curl,x,y))return true;
+  const curls=curlPaths[face?.id];
+  if(curls&&curls.some(path=>curlHit(path,x,y)))return true;
   const path=wisps[face?.id];
   if(path)return x>=path[0]&&x<=path[path.length-2]&&
     y>=-169&&y<=Math.min(-72,fringeEdge(path,x)+14);
@@ -215,6 +234,8 @@ function hairRootFocus(face) {
 // normalised by the measured pupil-to-mouth distance on the atlas row.
 function hairFocus(face,side){
   const kind=cutFor(face), plait=plaitSide[face?.id];
+  const pair=twinPlaits[face?.id];
+  if(!side&&pair)return [(pair[0][2]+pair[1][2])/368,245/184,true];
   const lock=cheekLocks[face?.id];
   if(side&&lock)return [(lock[0]-370)*.98/184,(lock[1]-100)*.98/184,false];
   const ends=side?profileEnds[face?.id]:frontLocks[face?.id];
@@ -292,10 +313,21 @@ function sculptHair(p,side,x,y,z,add,edge) {
     if(line&&!path&&(side||!fringe))add('hairLine',side||fringe?0:sign*16*temple*line,
       -travel*line*(fringe?1:.65+.48*temple),side?-9*line:0);
   }
-  if(!side&&id==='M154'&&y> -181&&y< -73){
-    const curl=gauss((x-fringeEdge(curlPaths[id],y))/34)*
-      smooth((y+181)/61)*smooth((-y-73)/44);
-    if(curl>.001)add('hairLine',4*curl,-23*curl,0);
+  // Fall off along each curl rather than moving a rectangular area of
+  // exposed forehead. The narrow ends are selectable but stay anchored
+  // above the brows. Broad swept bangs already carry their own field.
+  const curls=!side&&curlPaths[id];
+  if(curls&&(!path||id==='M153'||id==='M23')&&y> -181&&y< -73){
+    const fade=smooth((y+181)/61)*smooth((-y-73)/44);
+    const lift=id==='M154'?23:path?6:17;
+    let sweep=0,pull=0;
+    for(const guide of curls){
+      const offset=fringeEdge(guide,y);
+      const curl=gauss((x-offset)/34)*fade;
+      sweep+=guide[1]<0?-curl:curl;
+      pull=Math.max(pull,curl);
+    }
+    if(pull>.001)add('hairLine',4*sweep,-lift*pull,0);
   }
   if(path&&y< -73){
     const span=smooth((x-path[0]+22)/42)*smooth((path[path.length-2]+22-x)/42);
@@ -334,7 +366,7 @@ function sculptHair(p,side,x,y,z,add,edge) {
     const [lo,hi,end,travel]=ends;
     const underEar=ends===frontLocks.F37;
     const rim=side?smooth((z-lo)/49)*smooth((hi-z)/(id==='F70'?19:32)):
-      smooth((X-jawEdge(ends,y))/(underEar?24:29))*smooth((hi-X)/42);
+      smooth((X-Math.max(150,jawEdge(ends,y)))/(underEar?24:29))*smooth((hi-X)/42);
     const earFade=underEar?smooth((y-110)/43):smooth((y-(side?119:117))/55);
     const tail=rim*earFade*gauss((y-end)/108)*smooth((end+68-y)/55);
     if(tail>.001)add('hairLength',0,travel*tail,0);
@@ -344,6 +376,14 @@ function sculptHair(p,side,x,y,z,add,edge) {
     const strand=smooth((rx-Math.abs(z-centre))/24)*gauss((y-end)/ry)*guard*
       smooth((y-105)/48)*smooth((256-y)/42);
     if(strand>.001)add('hairLength',0,30*strand,0);
+  }
+  const pair=!side&&twinPlaits[id];
+  if(pair&&y>105&&X>150){
+    const [lo,hi,center]=pair[x<0?0:1];
+    const width=(hi-lo)*.68;
+    const strand=guard*gauss((X-center)/width)*smooth((X-150)/24);
+    const tail=strand*gauss((y-265)/140)*smooth((395-y)/88)*smooth((y-105)/78);
+    if(tail>.001)add('hairLength',-sign*5*tail,29*tail,0);
   }
   const root=side?smooth((-z-32)/112):smooth((X-152)/72);
   const veil=guard*root*smooth(((side?394:353)-(side?-z:X))/93);
@@ -356,7 +396,7 @@ function sculptHair(p,side,x,y,z,add,edge) {
       if(width)add('hairVolume',sign*volume*width,0,0);
     }
     if(tied&&!side){
-      if(!plait||sign===plait){
+      if(!pair&&(!plait||sign===plait)){
         const strand=guard*gauss((X-190)/68)*smooth((X-152)/(plait?23:35));
         const fall=plait?gauss((y-245)/136)*smooth((393-y)/101):
           gauss((y-215)/92)*smooth((289-y)/74);

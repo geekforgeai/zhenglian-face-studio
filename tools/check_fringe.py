@@ -10,16 +10,24 @@ from playwright.sync_api import sync_playwright
 TIPS = {"F33": 124, "F37": 101, "F120": 148, "F135": 118,
         "F139": 131, "M33": 134, "M137": 162}
 WISPS = {
+    "F04": [(216, 127), (187, 128)], "F47": [(236, 135), (154, 132)],
     "F45": [(170, 113)], "F52": [(163, 111)], "F104": [(237, 100)],
     "F110": [(193, 118), (235, 104)], "F131": [(188, 126)],
     "F142": [(211, 140), (194, 139), (231, 143)],
     "M06": [(188, 126), (199, 104), (258, 104)],
     "M54": [(225, 112)], "M154": [(245, 82), (232, 122), (222, 139)],
-    "M23": [(168, 89)], "M27": [(207, 111)], "M39": [(223, 91)],
+    "M15": [(172, 121)], "M23": [(168, 89), (179, 119)],
+    "M27": [(207, 111)], "M39": [(223, 91)], "M43": [(150, 113)],
     "M51": [(189, 104)], "M63": [(203, 101)], "M102": [(236, 79)],
     "M112": [(217, 117)], "M134": [(205, 125)], "M140": [(231, 127)],
-    "M149": [(214, 111)], "M153": [(168, 92)],
+    "M149": [(214, 111)], "M153": [(168, 92), (203, 123)],
 }
+PAIRED_TIPS = {
+    "F31": [(107, 302), (302, 302)], "F34": [(115, 302), (287, 302)],
+    "F126": [(111, 298), (279, 298)], "F04": [(119, 302), (292, 302)],
+    "F95": [(90, 314), (292, 308)],
+}
+LOW_CURLS = {k: WISPS[k] for k in ("F04", "F47", "M15", "M23", "M43", "M153")}
 PIXELS = r"""async rows=>{
   const results=[];
   for (const [id,edge] of Object.entries(rows)){
@@ -42,6 +50,18 @@ PIXELS = r"""async rows=>{
     const [start,end,cx,eyes,half]=face.row;
     const x=t=>Math.round((t-2)*390/((img.naturalWidth>>1)-4));
     const y=Math.round((eyes-2)*390/(end-start-4));
+    if(Array.isArray(edge)){
+      for(const [key,points] of edge){
+        const a=draw(key,-90),b=draw(key,90);
+        for(const [px,py] of points){
+          // Include the bottom rim of a blunt cut even when the finger
+          // starts just above it on a uniform, nearly black strand.
+          const delta=count(a,b,px-23,py-38,px+23,py+(key==='hairLength'?35:12));
+          results.push([id,key+'@'+px,delta,count(a,b,x(cx)-62,y-8,x(cx)+62,335)]);
+        }
+      }
+      continue;
+    }
     if(id==='F147'){
       const a=draw('hairLength',-90),b=draw('hairLength',90);
       results.push([id,'plait',count(a,b,270,295,325,362),count(a,b,0,0,266,390)]);
@@ -133,6 +153,8 @@ def check_touches(page):
         ("F37", True, [(137, 259), (75, 258)]),
         ("F147", False, [(278, 310), (295, 366)]),
         ("F19", False, [(98, 320), (93, 366)]),
+        *((id_, False, pts) for id_, pts in PAIRED_TIPS.items()),
+        ("F34", False, [(115, 370), (292, 370)]),  # Both ends inside the lower neck guard.
         ("F142", False, [(114, 290), (298, 285), (307, 281)]),
         ("M51", True, [(96, 303)]),
         ("F70", True, [(123, 340)]),
@@ -148,6 +170,12 @@ def check_touches(page):
         for px, py in points:
             stroke(box["x"] + box["width"] * px / 390,
                    box["y"] + box["height"] * py / 390, "hairLength")
+        if person == "F34":
+            page.locator("#editShrink").tap()
+            box = page.locator("#editor").bounding_box()
+            for px in (115, 292):
+                stroke(box["x"] + box["width"] * px / 390,
+                       box["y"] + box["height"] * 370 / 390, "hairLength")
 
 
 def main():
@@ -155,7 +183,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path, default=None)
     args = parser.parse_args()
-    html = args.html or next((root / "dist").glob("*.html"))
+    html = args.html or root / "dist" / "正脸挺好的-V3.28-智能精塑版.html"
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL"),
                                      args=["--enable-unsafe-swiftshader"])
@@ -167,12 +195,15 @@ def main():
         page.wait_for_selector(".zoom-edit #editor[data-ready]")
         check_touches(page)
         landmarks = {**TIPS, "F142": 140, "F110": 118, "M154": 82, "F147": 310}
+        for key, locations in [("hairLine", LOW_CURLS), ("hairLength", PAIRED_TIPS)]:
+            for person, points in locations.items():
+                landmarks.setdefault(person, []).append((key, points))
         for person, key, changed, *protected in page.evaluate(PIXELS, landmarks):
             assert changed > (900 if key == "cheekLock" else 120), (person, key, changed)
             assert not any(protected), (person, key, protected)
         assert not errors, errors[:3]
         browser.close()
-    print("PASS: 27 fringes, original drag points, protected eyes and skin, under-ear tips and plaits")
+    print(f"PASS: {len(TIPS)+len(WISPS)} fringes, original drag points, protected eyes and skin, under-ear tips and plaits")
 
 
 if __name__ == "__main__":

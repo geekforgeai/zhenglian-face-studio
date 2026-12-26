@@ -82,6 +82,16 @@
 .editPane.zoom-edit .head[data-park] #editFineToggle:active{transform:scale(.96)}
 .editPane.zoom-edit .head[data-park] #editShrink{order:-2}
 .editPane.zoom-edit .head[data-park] .turn{order:-1;margin-right:12px}
+.editPane.zoom-edit .head:is([data-park="center"],[data-park="apart"]){justify-content:center}
+.editPane.zoom-edit .head:is([data-park="center"],[data-park="apart"]) .turn{margin-right:0}
+.editPane.zoom-edit .head:is([data-park="center"],[data-park="apart"]) :is(.turn svg,small){display:none}
+.editPane.zoom-edit .head:is([data-park="center"],[data-park="apart"]) #editFineToggle{padding:0;gap:2px}
+.editPane.zoom-edit .head[data-park="apart"] #editShrink{position:absolute;left:var(--zl)}
+.editPane.zoom-edit .head[data-park="apart"] #editTools{position:absolute;right:var(--zr)}
+@media(max-width:350px){
+  .editPane.zoom-edit .head[data-park="center"] button{min-width:39px;font-size:13px}
+  .editPane.zoom-edit .head[data-park="center"] #editShrink{font-size:0}
+}
 #editFineHide svg{width:21px;height:21px}
 .zoom-edit:not(.fine-open) #editFineHide::after{
   content:"";position:absolute;width:22px;height:2px;border-radius:4px;
@@ -94,6 +104,8 @@
 .editPane.zoom-edit.zoom-move #editTools svg{display:none}
 .editPane.zoom-edit .sliders{
   --fineRow:min(var(--regularRow),var(--overviewRow,47px));
+  --nameWidth:60px;--tickWidth:42px;--valueWidth:36px;
+  --fineColumns:minmax(var(--nameWidth),max-content) var(--tickWidth) minmax(0,1fr) var(--tickWidth) var(--valueWidth);
   position:absolute;z-index:1;bottom:var(--zb);left:var(--zl);right:var(--zr);
   display:grid;align-content:center;margin:0 auto;padding:0;
   min-height:0;max-width:490px;pointer-events:none;background:transparent;
@@ -111,8 +123,14 @@
   background:linear-gradient(to bottom,#150b1033,#150b102e 66%,transparent)
 }
 .editPane.zoom-edit .sliders .fineRow{
-  grid-template-columns:60px 42px minmax(0,1fr) 42px 36px;
+  grid-template-columns:var(--fineColumns);
   min-height:0;height:var(--fineRow);align-items:center;background:none
+}
+/* Larger system fonts need room for the longest label. Keep the three
+   tracks aligned and independent of changing numeric output widths. */
+@supports(grid-template-columns:subgrid){
+  .editPane.zoom-edit .sliders{grid-template-columns:var(--fineColumns)}
+  .editPane.zoom-edit .sliders .fineRow{grid-column:1/-1;grid-template-columns:subgrid}
 }
 .editPane.zoom-edit .sliders .fineRow :is(span,output,[data-tick]){
   font:550 14px/1.2 var(--title);color:white;white-space:nowrap;
@@ -225,7 +243,7 @@
 .zoomTools output{min-width:39px;font:600 14px var(--title);text-align:center;font-variant-numeric:tabular-nums}
 .zoomHelp{color:#fff;opacity:.84;font:400 12px/1.5 var(--title);text-align:center}
 @media(max-width:365px){
-  .editPane.zoom-edit .sliders .fineRow{grid-template-columns:54px 36px minmax(0,1fr) 36px 32px}
+  .editPane.zoom-edit .sliders{--nameWidth:54px;--tickWidth:36px;--valueWidth:32px}
   .editPane.zoom-edit .sliders .fineRow :is(span,output){font-size:13px}
   .zoomDock{padding-inline:8px}
   .zoomDock .zoomTools button{min-width:38px;width:38px}
@@ -254,7 +272,7 @@
   .zoomDock .zoomTools button{width:38px;min-width:38px}
   .zoomDock .zoomTools .hold{padding:0 8px;font-size:13px}
   .zoomTools output{min-width:33px;font-size:13px}
-  .editPane.zoom-edit .sliders .fineRow{grid-template-columns:56px 38px minmax(0,1fr) 38px 34px}
+  .editPane.zoom-edit .sliders{--nameWidth:56px;--tickWidth:38px;--valueWidth:34px}
   .editPane.zoom-edit .sliders .fineRow :is(span,output){font-size:13px}
 }
 
@@ -351,8 +369,8 @@
 }
 @media(orientation:landscape) and (max-width:510px){
   .editPane.zoom-edit .sliders[data-cheek-locks]{width:255px}
-  .editPane.zoom-edit .sliders[data-cheek-locks] .fineRow{
-    grid-template-columns:50px 36px minmax(0,1fr) 36px 30px
+  .editPane.zoom-edit .sliders[data-cheek-locks]{
+    --nameWidth:50px;--tickWidth:36px;--valueWidth:30px
   }
   .editPane.zoom-edit .sliders[data-cheek-locks] .fineRow span{font-size:12px}
 }
@@ -361,5 +379,28 @@
 @media(orientation:landscape) and (max-height:300px) and (max-width:540px){
   .editPane.zoom-edit .sliders[data-cheek-locks] .fineRow span{
     pointer-events:none;justify-content:flex-end
+  }
+}
+/* A fallback for tightly spaced landmarks. Keep the complete image
+   and all three transparent ranges visible, even at maximum zoom. */
+.editPane.zoom-edit .sliders[data-compact]{--fineRow:36px}
+.editPane.zoom-edit .sliders[data-split="1"] .fineRow:nth-child(2),
+.editPane.zoom-edit .sliders[data-split="2"] .fineRow:nth-child(3){
+  margin-top:var(--fineGap)
+}
+@media(orientation:landscape){
+  .editPane.zoom-edit .sliders[data-compact]{max-width:224px}
+  .editPane.zoom-edit .sliders[data-compact]{
+    --nameWidth:50px;--tickWidth:36px;--valueWidth:30px
+  }
+  .editPane.zoom-edit .sliders[data-compact] .fineRow span{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:300px){
+  .zoom-edit .zoomDock{
+    padding-block:3px;gap:2px;max-height:calc(100% - var(--zt) - var(--zb) - 54px)
+  }
+  .zoomDock .zoomTools{gap:2px}
+  .zoomDock .zoomTools button,.zoomDock .zoomActions button,.zoomDock .zoomParts button{
+    height:36px;min-height:36px
   }
 }

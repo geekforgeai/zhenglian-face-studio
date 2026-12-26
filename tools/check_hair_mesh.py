@@ -103,6 +103,22 @@ CHECK = r"""async all=>{
     if(noPart.includes(id)&&!rules.hairPart)throw Error('missing hair lock '+id);
     if(id==='M40'&&Object.keys(rules).length!==6)throw Error('bald');
     if(['F143','M132'].includes(id)&&Object.keys(rules).length)throw Error('full set '+id);
+    // Check every front hot zone, including faces outside the fast mesh
+    // sample. A visible lock must have a live control on the same angle.
+    let fringe=false;
+    for(let x=-240;x<=240;x+=10){
+      for(let y=-160;y<=0;y+=10){
+        if(!R.hairHit(f,x,y,false))continue;
+        fringe=true;
+        if(y>=-20||rules.hairLine)throw Error('eye or inactive fringe '+id);
+      }
+      for(let y=110;y<=390;y+=10){
+        if(!R.frontLockHit(f,x,y))continue;
+        if(Math.abs(x)<=120||rules.hairLength||R.hairSide(f,'hairLength'))
+          throw Error('neck or inactive lock '+id);
+      }
+    }
+    if(fringe!==R.isFringe(f))throw Error('unreachable fringe '+id);
     out.cuts[kind]=(out.cuts[kind]||0)+1;
     const sample=['F01','F19','F21','F37','F39','F42','F56','F136','F143','F154','M01','M05',
                   'M14','M35','M40','M50','M121','M132','M154'].includes(id);
@@ -146,7 +162,7 @@ CHECK = r"""async all=>{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path,
-                        default=ROOT / "dist" / "正脸挺好的-V3.27-无感精塑版.html")
+                        default=ROOT / "dist" / "正脸挺好的-V3.28-智能精塑版.html")
     parser.add_argument("--all", action="store_true", help="Sample the mesh of every portrait.")
     args = parser.parse_args()
     source = engine.make(ROOT / "vendor" / "renderer")

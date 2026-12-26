@@ -18,7 +18,7 @@ const backupSize=json=>new Blob([json]).size;
 function backupJSON(list,likes=stars,edits=saved,progress=insights.milestones()){
   const entries=records.filter(f=>likes.has(f.id)||Object.keys(edits[f.id]||{}).length)
     .map(f=>({编号:f.id,人物:f.name,风格:f.tag,收藏:likes.has(f.id),参数:edits[f.id]||{}}));
-  return JSON.stringify({版本:'正脸挺好的 · V3.27',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
+  return JSON.stringify({版本:'正脸挺好的 · V3.28',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
 }
 function readAlbum(){
   const list=readValue('album',[]);
@@ -29,8 +29,10 @@ let works=mergeWorks(readAlbum());
 const backupReserve=records.length*(256+validKeys.size*40);
 const fitsAlbum=list=>backupSize(JSON.stringify(list))+backupReserve<=backupLimit;
 function syncAlbum(){
-  works=mergeWorks(works,readAlbum());
+  const stored=readAlbum();
+  works=mergeWorks(works,stored);
   $('#workCount').textContent=works.length||'';
+  return stored;
 }
 window.addEventListener('storage',e=>{
   if(e.key!==dataPrefix+'album'||!canSave)return;
@@ -40,17 +42,25 @@ function storeWork(f,p){
   const item={id:f.id,when:Date.now(),p:safeParams(p)};
   const keys=Object.keys(item.p);
   if(!keys.length)return null;
-  syncAlbum();const list=works.slice();
-  const same=list.find(w=>w.id===f.id&&Object.keys(w.p).length===keys.length&&keys.every(k=>w.p[k]===item.p[k]));
-  if(same)return same;
-  while(list.some(w=>w.id===f.id&&w.when===item.when))item.when++;
-  list.unshift(item);
+  const stored=syncAlbum(),list=works.slice();
+  if(!canSave){note('本机存储不可用，作品未保存');return null}
+  const matches=w=>w.id===f.id&&Object.keys(w.p).length===keys.length&&keys.every(k=>w.p[k]===item.p[k]);
+  const same=list.find(matches);
+  if(same&&stored.some(matches))return same;
+  if(!same){
+    while(list.some(w=>w.id===f.id&&w.when===item.when))item.when++;
+    list.unshift(item);
+  }
   // Leave room for all cast members' favourites and 60 slider values.
   if(!fitsAlbum(list)){
     note('作品集容量已满，未新增作品。请先导出备份');return null;
   }
-  works=list;writeValue('album',works);
-  refreshMeta();return item;
+  // Publish only after the write succeeds. A temporary quota failure must
+  // not leave a phantom duplicate, clear the trial, or disable the retry.
+  try{writeConfirmed(dataPrefix+'album',list)}
+  catch{note('作品未保存，请检查存储空间后重试');return null}
+  works=list;
+  refreshMeta();return same||item;
 }
 function exportBackup(){
   syncAlbum();
@@ -60,7 +70,7 @@ function exportBackup(){
     if(data.size>backupLimit)return note('备份超过 5 MiB，未导出。现有记录已保留');
     const a=document.createElement('a');
     a.href=URL.createObjectURL(data);
-    a.download='正脸挺好的-V3.27-作品与挑战纪录.json';
+    a.download='正脸挺好的-V3.28-作品与挑战纪录.json';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }catch{note('备份下载失败，请重试')}
 }
@@ -246,13 +256,18 @@ function mergeBackup(data){
     return note('合并后没有足够的空间保留试捏，未导入。现有记录不变');
   if(canSave)try{
     const before=localStorage.getItem(storeKey);
-    localStorage.setItem(storeKey,JSON.stringify({liked:[...likes],edits,filter:selection}));
-    // If the second write runs out of quota, restore the previous face list.
-    if(list.length!==local.length&&!writeValue('album',list)){
-      if(before===null)localStorage.removeItem(storeKey);
-      else localStorage.setItem(storeKey,before);
+    const next={liked:[...likes],edits,filter:selection};
+    writeConfirmed(storeKey,next);
+    // Don't show a partial import as saved. Only roll back our own revision.
+    if(list.length!==local.length)try{writeConfirmed(dataPrefix+'album',list)}
+    catch{
+      if(localStorage.getItem(storeKey)===JSON.stringify(next)){
+        if(before===null)localStorage.removeItem(storeKey);
+        else localStorage.setItem(storeKey,before);
+      }
+      return note('作品未导入，请检查存储空间后重试');
     }
-  }catch{warnSave()}
+  }catch{return note('备份写入未完成，请保留备份并重试')}
   stars=likes;saved=edits;works=list;
   if(progress?.changed&&canSave){
     progress.apply();

@@ -2,11 +2,11 @@
 
 # 正脸挺好的
 
-**V3.27 · 无感精塑版**
+**V3.28 · 智能精塑版**
 
 在两张人像间找出细微差异，或试着只改五官和发型，把同一张脸捏出不同的气质。
 
-[全屏捏脸](https://geekforgeai.github.io/zhenglian-face-studio/?edit=full&v=327)　·　[开始找茬](https://geekforgeai.github.io/zhenglian-face-studio/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
+[全屏捏脸](https://geekforgeai.github.io/zhenglian-face-studio/?edit=full&v=328)　·　[开始找茬](https://geekforgeai.github.io/zhenglian-face-studio/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
 
 [![构建与回归测试](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml)
 [![代码许可](https://img.shields.io/badge/code-PolyForm_Noncommercial_1.0.0-783244)](LICENSE)
@@ -43,11 +43,14 @@
 
 **从旧试玩地址迁移**　先在原浏览器中打开旧站的「作品集」，点「导出备份」。再到 GitHub Pages 的「作品集」点「导入备份」，选中刚保存的 JSON。备份含收藏、试捏、作品、每日首轮、最高分和徽章。真人照片、当前连对和逐局明细不随备份迁移。
 
+**遇到存储空间不足**　请先保留当前标签页。自由捏脸会尝试在本页暂存最近一次已松手的调整，最长保留 24 小时。腾出空间后再保存。如果是从作品打开的试捏，刷新后可以在同一标签页重新打开原作品继续。关闭标签页、清除站点数据或禁用会话存储可能导致暂存失效。
+
 ## 精调手势
 
 | 想做什么 | 操作 |
 | --- | --- |
-| 微调一个参数 | 手指在滑轨上任意位置起拖，都从当前值调整。轻点离圆点较远的轨道，松手时跳到该位置。± 键每次一格。 |
+| 微调一个参数 | 在滑轨上横拖，从当前值开始调整。纵向滑动不调数值。轻点远处的轨道快速调整，± 键每次一格。 |
+| 保留两版效果 | 自由捏脸自动记录试捏。从作品或挑战进入编辑，点「保存」另存作品，不会替换同一人物的自由捏脸草稿。 |
 | 撤销或重做 | 全屏打开「…」点左右弯箭头，普通视图在保存按钮旁。键盘可用 Ctrl / ⌘ + Z，按住 Shift 重做。新修改会清除后续重做记录。 |
 | 看清眼尾 | 在眼睛、眼型或眉形组放大，空间不足时镜头聚焦一只眼。点「看右眼」或「看左眼」换边，双眼保持联动。 |
 | 让开被挡住的部位 | 拖白色短柄移动面板，松手时会让开当前部位。空间紧张时短柄移到侧边。轻点短柄恢复自动位置。双指平移松手后保留取景。 |
@@ -69,7 +72,7 @@ python tools/check_release.py dist --web
 - `dist/web/` 是按需加载的静态站点。运行 `python -m http.server 8000 --bind 127.0.0.1 --directory dist/web`，打开 [找茬首页](http://127.0.0.1:8000/) 或 [全屏编辑器](http://127.0.0.1:8000/?edit=full)。
 - 发布时只部署 `dist/web/` 的内容。无需数据库、第三方密钥或其他版本的源码。
 - 推送到 `main` 后，游戏、编辑器和发型三组检查都通过才会部署到 GitHub Pages。其他分支和拉取请求仅运行测试。
-- 发布与最新版本记录匹配的正式标签（如 `v3.27.0`）时，三组检查通过后，GitHub Actions 会将离线 HTML、ZIP、二维码和校验文件附到 Release。标签不会重复部署网页。
+- 发布与最新版本记录匹配的正式标签（如 `v3.28.0`）时，三组检查通过后，GitHub Actions 会将离线 HTML、ZIP、二维码和校验文件附到 Release。标签不会重复部署网页。
 
 ## 测试与参与
 
@@ -92,6 +95,7 @@ python tools/check_hair_pixels.py --all
 python tools/check_hair_pixels.py --software-canvas
 python tools/check_challenges.py
 python tools/check_interactions.py
+python tools/check_storage.py
 python tools/check_loading.py
 ```
 

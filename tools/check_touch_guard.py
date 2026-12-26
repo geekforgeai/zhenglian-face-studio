@@ -48,6 +48,14 @@ def check(page):
     before = state()
     assert before[1] == before[6] == {'width': 1} and before[3] == [{'width': 2}], before
 
+    def vertical_swipe(dx=12, dy=-96):
+        x, y = center(TRACK)
+        touch('Start', (x,y))
+        for step in range(1,9):
+            touch('Move', (x+dx*step/8, y+dy*step/8))
+        touch('End')
+        assert state() == before, state()
+
     for selector in ['#editor', TRACK, PLUS]:
         for interrupt in ('second', 'rotate', 'insets', 'blur'):
             resize(390, 844, 0, 47, 34)
@@ -94,7 +102,26 @@ def check(page):
         assert menu['y']+menu['height'] <= dims[1]-bottom+1, (dims, menu)
         page.locator('.panelToggle').tap()
 
+    for w, h in ((390,844), (480,320), (568,320), (320,568)):
+        resize(w,h)
+        vertical_swipe()
+        vertical_swipe(-12)
+        x, y = center(TRACK)
+        touch('Start', (x,y))
+        # A short rail used to accelerate by 19 ticks in the last 2px.
+        curve=[]
+        for d in (8,36,38,40,42,44,46,48,50,52,54,56,58):
+            touch('Move', (x+d,y))
+            curve.append(state()[1].get('width',0)-1)
+        assert curve[0]==3 and all(0<=b-a<=7 for a,b in zip(curve[1:],curve[2:])), (w, curve)
+        touch('Move', (x+8,y-68))
+        assert state()[1]['width']==4, state()
+        touch('Cancel')
+        assert state()==before
     resize(320, 400)
+    vertical_swipe(25,-100)
+    page.wait_for_function('layer.scrollTop>10')
+    page.evaluate('layer.scrollTop=0')
     x,y=center('#editor')
     touch('Start', (x,y))
     for dy in range(20, 101, 20):
@@ -106,6 +133,8 @@ def check(page):
     assert page.evaluate("getComputedStyle(document.querySelector('#editor')).touchAction==='none'")
     page.locator('#editExpand').tap()
     page.wait_for_selector('.zoom-edit')
+    vertical_swipe()
+    vertical_swipe(-25, -100)
     # Start on the face and then touch a slider. This is the reverse order
     # of the control-first pinch tests in check_gestures.
     second = center(TRACK)

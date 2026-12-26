@@ -3,7 +3,42 @@
 const editProtection=(()=>{
   const key=storeKey+'.seedTrials',lifetime=24*60*60*1000;
   const signature=p=>JSON.stringify(Object.keys(p).sort().map(k=>[k,p[k]]));
-  let trial=null,items=null,prompt=null;
+  let trial=null,items=null,prompt=null,failedDraft=null;
+  // Only a failed free draft needs this fallback. Keep its original revision
+  // so a stale tab can never replay an old write over a newer shared draft.
+  const retryKey=id=>storeKey+'.retry.'+id;
+  function bufferDraft(id,base,p){
+    failedDraft=p?{...p}:null;
+    try{
+      if(!p)sessionStorage.removeItem(retryKey(id));
+      else sessionStorage.setItem(retryKey(id),JSON.stringify({base,p,at:Date.now()}));
+      return true;
+    }catch{return false}
+  }
+  function retryDraft(id){
+    try{
+      const item=JSON.parse(sessionStorage.getItem(retryKey(id)));
+      if(!item)return null;
+      const base=safeParams(readState().edits[id]);
+      const valid=p=>p&&typeof p==='object'&&!Array.isArray(p)&&
+        Object.keys(p).length===Object.keys(safeParams(p)).length;
+      if(item.at>Date.now()-lifetime&&item.at<=Date.now()&&valid(item.base)&&valid(item.p)){
+        // A different tab may have edited this person while this tab was
+        // showing another face. Restore only fields still on our revision.
+        const p={...base};
+        for(const k of validKeys){
+          if(item.base[k]!==base[k]||item.base[k]===item.p[k])continue;
+          if(item.p[k])p[k]=item.p[k];else delete p[k];
+        }
+        const changed=signature(p)!==signature(base);
+        if(changed)failedDraft={...p};
+        else bufferDraft(id);
+        return {base,p,changed};
+      }
+      bufferDraft(id);
+    }catch{}
+    return null;
+  }
   function loadTrials(){
     if(items===null){
       try{
@@ -24,7 +59,7 @@ const editProtection=(()=>{
     }catch{}
   }
   function begin(id,initial){
-    trial=null;
+    trial=null;failedDraft=null;
     if(!seedEdit)return initial;
     const base=signature(initial);
     const source=origin==='work'&&workShown?workKey(workShown):origin||'challenge';
@@ -53,7 +88,7 @@ const editProtection=(()=>{
     items=items.filter(t=>t.slot!==trial.slot);
     trial=null;flush();
   }
-  function guard(discard){
+  function guard(discard,afterSave){
     if(prompt)return true;
     if(!pending())return false;
     track();
@@ -80,7 +115,7 @@ const editProtection=(()=>{
       sheet.remove();
       if(token!==trial||currentView!=='edit'||active?.id!==trial.id)return;
       if(opener?.isConnected)opener.focus({preventScroll:true});
-      if(choice==='save')saveEdit(true); // Only a successful save clears the slot.
+      if(choice==='save')saveEdit(true,afterSave); // Only a successful save clears the slot.
       if(choice==='discard'){clear();discard()}
     };
     function keyboard(e){
@@ -103,5 +138,5 @@ const editProtection=(()=>{
     return true;
   }
   window.addEventListener('pagehide',track);
-  return {begin,track,pending,clear,guard};
+  return {begin,track,pending,clear,guard,bufferDraft,retryDraft,get failedDraft(){return failedDraft}};
 })();

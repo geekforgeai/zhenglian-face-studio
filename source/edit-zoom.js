@@ -357,27 +357,45 @@ function mountEditZoom(canvas,face,releaseComparison){
   function settle(){
     if(!full||!width||!size||!tileWidth||layout.busy||
        comparing||sliderTouch||gesture||pointers.size)return;
-    const {cx,eyes,lips,half,w,h,points}=landmarks();
+    const {cx,eyes,lips,half,w,h,points,u}=landmarks();
     const targets=[];
     function protect([a,b],pad=19,weight=1){
       const sx=x+(a-2)*size/w,sy=y+(b-2)*size/h;
       if(sx>=0&&sx<=width&&sy>=0&&sy<=height)targets.push([sx,sy,pad,weight]);
     }
-    if(typeof focus==='object')protect([focus.u*w+2,focus.v*h+2],30);
+    // Changing slider groups does not change the gesture map. Keep every
+    // visible landmark open for the next drag, not just the selected one.
+    // The touch centre has much greater priority than extra finger room.
+    function reserve(point,pad=13){
+      protect(point,4,128);
+      protect(point,pad,4);
+    }
+    for(const name of ['chin','lips','nose'])reserve(points[name]);
+    if(overlaySide){
+      for(const name of ['brows','eyes'])reserve(points[name]);
+    }else{
+      reserve([cx,face.row[5]]);
+      for(const sign of [-1,1]){
+        reserve([cx+sign*half,points.brows[1]]);
+        reserve([cx+sign*half,eyes]);
+      }
+      if(CastingRenderer.isFringe(face)){
+        reserve(points.hairline,10);
+        const edge=fringeStart(eyes,lips);
+        for(const sign of [-1,1])protect([cx+sign*.52*u,edge],9,12);
+      }
+    }
+    if(cheekLength&&!overlaySide){
+      const [a,b]=points.ends;
+      reserve([a,b]);
+      if(pairedLocks)reserve([2*cx-a,b]);
+    }
+    if(typeof focus==='object')protect([focus.u*w+2,focus.v*h+2],30,32);
     const k=typeof focus==='string'?focus:selected;
     if(k==='face'){
       // A control can be visually clear of the face while its invisible
       // touch rectangle still edits the chin when the player taps a brow.
-      for(const name of ['chin','lips','nose'])protect(points[name],12,32);
-      if(cheekLength&&!overlaySide){
-        // Jaw-length hair can fall exactly underneath a non-interactive
-        // row label. Reserve both ends without disabling pinch on labels.
-        const [a,b]=points.ends;
-        protect([a,b],12,8);
-        if(pairedLocks)protect([2*cx-a,b],12,8);
-      }
-      if(overlaySide)protect(points.eyes,12);
-      else if(CastingRenderer.isFringe(face)){
+      if(!overlaySide&&CastingRenderer.isFringe(face)){
         // Even when there is no room for the full margin, keep the tip
         // itself exposed after the user releases a manually moved panel.
         protect(points.hairline,3,8);
@@ -385,10 +403,15 @@ function mountEditZoom(canvas,face,releaseComparison){
         protect([cx,fringeStart(eyes,lips)],6);
       }
     }else if(k==='hair'||k==='hairline'||k==='roots'){
-      protect(points[k],23);
+      protect(points[k],5,512);
+      protect(points[k],23,24);
       protect(points.hairline,18);protect(points.hair,14);
+      // Leave the beginning of the stroke open as well as its tip on
+      // cuts where the fringe drops all the way to the eyebrows.
+      if(!overlaySide)protect([cx,eyes-1.04*u],9,128);
     }else if(!eyeRegion(k)){
-      protect(points[k],26);
+      protect(points[k],5,512);
+      protect(points[k],26,24);
     }
     if(eyeRegion(k)||k==='face'&&!overlaySide){
       const line=k==='brows'?points.brows[1]:eyes;
@@ -400,6 +423,8 @@ function mountEditZoom(canvas,face,releaseComparison){
         // When a pan exposes both eyes, give the selected pupil priority
         // while keeping the other eye available wherever space permits.
         const activeEye=!oneEye||eye===sign;
+        if(activeEye&&k!=='face')for(const f of [.55,1,1.48])
+          protect([cx+sign*f*half,line],4,512);
         for(const f of [.56,1,1.52])protect([cx+sign*f*half,line],
           activeEye?pad:12,activeEye?(f===1?16:4):1);
       }

@@ -99,7 +99,9 @@ function makeRound(kind,f,resume,live,home=false){
     edit(values,from){
       if(!live())return;
       if(!home)endGame();
-      const p=values?safeParams(values):undefined;
+      // Spot results have no preset values. Start a separate, empty trial
+      // instead of loading and editing the player's saved free draft.
+      const p=safeParams(values);
       if(currentView==='portrait'&&active===f){overlaySide=false;edit(p)}
       else openEditor(f,p);
       followChallenge={kind,f,resume:from,home};
@@ -233,7 +235,7 @@ const navActions={
   mysteryDay:()=>MysteryDay.open(),daily:()=>insights.daily(),report:()=>insights.report(),continueGame:continueChallenge,
   blind:()=>changeArena('blind'),classic:()=>changeArena('classic'),
   gallery:()=>goGallery(group),home:goHome,works:openAlbum,
-  free:(full=false)=>openEditor(recentFace(group)||faces[group==='F'?'F143':'M132'],undefined,full),
+  free:(full=false)=>openEditor((full&&recentFace())||recentFace(group)||faces[group==='F'?'F143':'M132'],undefined,full),
   swapSpot:()=>switchFormat(spotFormat==='spot'?lastPair:'spot'),
   climb:()=>switchFormat('climb'),dozen:()=>switchFormat('dozen'),pair:()=>switchFormat('pair'),
   single:()=>switchFormat('spot'),spot:()=>switchFormat('climb'),favorites:()=>goGallery('L'),

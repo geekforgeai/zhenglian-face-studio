@@ -174,6 +174,68 @@ def check(page):
         assert after == before, (person, before, after)
         assert page.evaluate("pin?.label") == label, person
 
+    # Changing the parameter group must leave the *next* target draggable,
+    # even when its visible centre was under the grip, a tick or a range.
+    for person, viewport, index, magnify, x, y, expected in (
+        ("F143", (390, 844, 0, 47, 34), 17, False, 88, 219, "眉形"),
+        ("F143", (390, 844, 0, 47, 34), 17, False, 302, 219, "眉形"),
+        ("F143", (390, 844, 0, 47, 34), 2, False, 195, 650, "嘴唇"),
+        ("F143", (844, 390, 47, 0, 21), 12, True, 562, 309, "眼睛"),
+        ("F126", (568, 320), 12, True, 391, 245, "眼睛"),
+        ("F143", (480, 320), 12, True, 379, 253, "眼睛"),
+    ):
+        size(*viewport)
+        open_face(person)
+        if magnify:
+            page.evaluate("()=>{for(let i=0;i<6;i++)document.querySelector('#editZoomIn').click()}")
+        page.locator("#editFineToggle").tap()
+        page.locator(f'[data-zoom-group="{index}"]').tap()
+        assert page.evaluate("([x,y])=>document.elementFromPoint(x,y).id==='editor'", [x, y]), (
+            person, viewport, index)
+        before = page.evaluate(state)
+        page.touchscreen.tap(x, y)
+        page.wait_for_timeout(80)
+        assert page.evaluate(state) == before, (person, viewport, index)
+        assert page.evaluate("pin?.label") == expected, (person, viewport, index)
+
+    size(390, 844, 0, 47, 34)
+    open_face("M15")
+    assert page.evaluate("document.elementFromPoint(128,262).id==='editor'")
+    open_face("F143")
+    page.locator("#editFineToggle").tap()
+    page.locator('[data-zoom-group="3"]').tap()
+    assert page.evaluate("document.elementFromPoint(195,715).id==='editor'")
+    before = page.evaluate(state)
+    touch("Start", (195, 715))
+    touch("Move", (231, 710))
+    assert page.evaluate("pin?.label==='下巴' && Object.keys(draft).length>0"), page.evaluate("draft")
+    touch("Cancel")
+    assert page.evaluate(state) == before
+
+    # Landscape in-app browsers can leave little room above the home bar.
+    # Save must be visible without scrolling, including with larger text.
+    for viewport in ((844, 255, 47, 0, 21), (568, 235), (320, 568), (390, 844, 0, 47, 34)):
+        size(*viewport)
+        open_face("F143")
+        page.evaluate("document.body.style.webkitTextSizeAdjust='150%'")
+        assert page.evaluate("""()=>[...document.querySelectorAll('.fineRow span')].every(label=>{
+          const text=document.createRange();
+          text.selectNodeContents(label);
+          const minus=label.nextElementSibling.getBoundingClientRect();
+          return text.getBoundingClientRect().right<=minus.left+minus.width/2-12;
+        })"""), viewport
+        page.evaluate("document.body.style.webkitTextSizeAdjust='130%'")
+        page.locator("#editTools").tap()
+        assert page.evaluate("""()=>{
+          const dock=document.querySelector('.zoomDock'),box=dock.getBoundingClientRect();
+          return [...dock.querySelectorAll('.zoomActions button,.zoomTools button')].every(el=>{
+            const r=el.getBoundingClientRect();
+            return r.top>=box.top && r.bottom<=box.bottom && el.scrollWidth<=el.clientWidth+1 &&
+              el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          });
+        }"""), viewport
+        page.evaluate("document.body.style.webkitTextSizeAdjust=''")
+
     # When the space above the eyebrows is tight, keep the grip beside
     # the tracks. Dropping it on the face must not cover the fringe.
     size(320, 568)

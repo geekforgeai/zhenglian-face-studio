@@ -63,6 +63,7 @@ jobs:
           python tools/check_linkage.py
           python tools/check_challenges.py
           python tools/check_interactions.py
+          python tools/check_storage.py
           python tools/check_loading.py
       - name: Package the tested web build
         if: matrix.suite == 'game' && github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -1,6 +1,14 @@
 let panelIndex=0, frame=0, origin='', draft={}, editStack=[], redoStack=[], gesture, pin, seedEdit=false, sliderStart=null;
 const lastEdited={};
 function recentFace(k){
+  if(k===undefined){
+    // The fullscreen shortcut reopens this tab's person even after a search
+    // across groups. A fresh tab can use the last editor on this device.
+    let id;
+    try{id=sessionStorage.getItem(dataPrefix+'recent.editor')}catch{}
+    if(!Object.hasOwn(faces,id))id=readValue('recent.editor',null);
+    return typeof id==='string'&&Object.hasOwn(faces,id)?faces[id]:null;
+  }
   if(k!=='F'&&k!=='M')return null;
   const id=lastEdited[k]??readValue('recent.'+k,null);
   if(typeof id==='string'&&id[0]===k&&Object.hasOwn(faces,id))return faces[id];
@@ -11,20 +19,29 @@ function recentFace(k){
 }
 function rememberFace(f){
   const k=f.id[0];
-  if(lastEdited[k]===f.id)return;
   lastEdited[k]=f.id;
-  writeValue('recent.'+k,f.id);
+  // These are navigation hints. Running out of room for a hint should
+  // neither disable real saves nor invalidate the draft just committed.
+  const key=dataPrefix+'recent.editor';
+  try{if(sessionStorage.getItem(key)!==f.id)sessionStorage.setItem(key,f.id)}catch{}
+  if(!canSave)return;
+  try{
+    const value=JSON.stringify(f.id);
+    for(const name of [key,dataPrefix+'recent.'+k]){
+      if(localStorage.getItem(name)!==value)localStorage.setItem(name,value);
+    }
+  }catch{}
 }
 function drawPortrait(c,renderer,side,params){
   const ctx=c.getContext('2d');
   if(!ctx||ctx.isContextLost?.()||!renderer.draw(ctx,{x:0,y:0,w:c.width,h:c.height},side,params))
     throw Error('人像绘制失败');
 }
-const idleViews=new WeakMap();
-function prepareEditorView(face,side){
-  const mask=1<<Number(side);
-  if((idleViews.get(face)&mask)||document.hidden)return;
-  idleViews.set(face,idleViews.get(face)|mask);
+const idleViews=new WeakSet();
+function prepareEditorView(face){
+  if(idleViews.has(face)||document.hidden)return;
+  idleViews.add(face);
+  let ready=0;
   // A busy page may never get a long idle deadline. Keep progressing in
   // short slices, including on browsers without requestIdleCallback.
   const queue=()=>window.requestIdleCallback?requestIdleCallback(run,{timeout:32}):setTimeout(run,0);
@@ -35,8 +52,8 @@ function prepareEditorView(face,side){
     else setTimeout(run,0);
   }
   function run(deadline){
-    if(face!==model||currentView!=='edit'||side!==overlaySide||document.hidden){
-      idleViews.set(face,idleViews.get(face)&~mask);
+    if(face!==model||currentView!=='edit'||document.hidden){
+      idleViews.delete(face);
       return;
     }
     if(gesture||comparing||sliderTouch||editZoom?.busy||frame){requestAnimationFrame(queue);return}
@@ -44,7 +61,11 @@ function prepareEditorView(face,side){
     // path can claim the partial mesh if a gesture arrives between batches.
     try{
       const budget=deadline&&!deadline.didTimeout?Math.min(6,deadline.timeRemaining()):4;
-      if(budget<1||!face.warm(side,budget))nextBatch();
+      // Angle-specific edits (a part, side volume) can leave the other
+      // photo neutral. Warm the visible view first, then its counterpart.
+      const side=(ready&(1<<Number(overlaySide)))?!overlaySide:overlaySide;
+      if(budget>=1&&face.warm(side,budget))ready|=1<<Number(side);
+      if(ready!==3)nextBatch();
     }catch{} // The normal draw path handles renderer fallback and retry.
   }
   requestAnimationFrame(queue);
@@ -55,7 +76,7 @@ function draw(){
     try{
       drawPortrait(c,model,overlaySide,comparing?{}:draft);
       c.dataset.ready=active.id;
-      if(!comparing&&!Object.keys(draft).length)prepareEditorView(model,overlaySide);
+      if(!comparing)prepareEditorView(model);
     }catch{editorFailure()}
   }
 }
@@ -203,7 +224,7 @@ function editStatus(){
   for(const b of layer.querySelectorAll('#zoomSave,#zoomReset'))b.disabled=!model||!count;
   $('#revert').disabled=!model||!editStack.length;
   $('#redo').disabled=!model||!redoStack.length;
-  $('#editNote').textContent=!model?'正在读取人像…':seedEdit?'保存后更新试捏':
+  $('#editNote').textContent=!model?'正在读取人像…':seedEdit?'另存作品，保留原试捏':
     panelIndex===-1?'轻点其他部位切换':
     !count?'轻点选部位，拖动捏脸':'已调整 '+count+' 项';
 }
@@ -218,6 +239,9 @@ function acceptPeerEdit(params,writing=false){
   let changed=false;
   for(const k of validKeys){
     if(remote[k]!==draftBase[k])changed=true;
+    // Retrying a failed write is not a fresh move. A newer peer edit wins
+    // on that field, while the other local adjustments can still be retried.
+    if(editProtection.failedDraft&&remote[k]!==draftBase[k]&&draft[k]===editProtection.failedDraft[k])continue;
     if(dirty&&draft[k]!==draftBase[k]){
       if(draft[k])next[k]=draft[k];else delete next[k];
     }
@@ -238,6 +262,14 @@ function edit(seed,full=false){
   const stamp=++pending,f=active;dirty=false;enter();
   seedEdit=!!seed;draft=editProtection.begin(f.id,safeParams(seed||saved[f.id]));
   draftBase={...draft};peerPending=false;
+  const retry=!seedEdit&&editProtection.retryDraft(f.id);
+  if(retry){
+    draftBase=retry.base;draft=retry.p;saved[f.id]={...draft};
+    if(retry.changed){
+      editStack.push({...draftBase});dirty=true;
+      note('已恢复暂存试捏，可撤销');
+    }
+  }
   layer.innerHTML='<div class="pane editPane">'+head('自由捏脸')+
   '<div class="editbody"><div class="imagebox"><canvas width="624" height="624" id="editor" aria-label="'+f.name+'，可拖动五官"></canvas>'+
   '<button id="switchPerson" aria-label="更换人物，当前'+f.name+'">'+f.name+icon('arrow')+'</button>'+
@@ -288,7 +320,7 @@ function edit(seed,full=false){
       $('.editbody').inert=false;
       $('.editPane .turn').disabled=false;
       editStatus();
-      if(!seedEdit)rememberFace(f);
+      if(!seedEdit){if(dirty)persist();rememberFace(f)}
       if(full){full=false;editZoom.enter()}
     }catch{if(live())editorFailure()}
     finally{clearTimeout(show);clearTimeout(offer)}
@@ -300,6 +332,13 @@ function edit(seed,full=false){
   $('#revert').onclick=()=>stepHistory(editStack,redoStack);
   $('#redo').onclick=()=>stepHistory(redoStack,editStack);
   $('#switchPerson').onclick=switchEditorPerson;
+  // A braid may reach either lower corner. Keep the full-screen tools
+  // unchanged, and free up both tips in the ordinary editor too.
+  const picture=$('.editPane .imagebox');
+  for(const sign of [-1,1]){
+    if(CastingRenderer.frontLockHit(f,sign*160,350))
+      picture.classList.add(sign<0?'left-plait':'right-plait');
+  }
   mountFineSteps($('.sliders'));
   const hold=$('.hold');
   function release(){if(comparing){comparing=false;hold.classList.remove('on');draw()}}
@@ -312,9 +351,9 @@ function edit(seed,full=false){
 
 function switchEditorPerson(){
   if(comparing||sliderTouch||gesture||editZoom?.busy)return;
-  if(editProtection.guard(switchEditorPerson))return;
   const gender=active.id[0],full=editZoom?.active;
-  close();goGallery(gender,true,full);
+  const choose=()=>goGallery(gender,true,full);
+  if(!editProtection.guard(choose,choose))choose();
 }
 function remember(before){
   redoStack.length=0;
@@ -346,8 +385,9 @@ document.addEventListener('keydown',e=>{
 });
 function commitDraft(){
   sliderStart=null;
-  if(!seedEdit){saved[active.id]={...draft};dirty=true;persist()}
-  editProtection.track();
+  if(seedEdit){editProtection.track();return}
+  saved[active.id]={...draft};dirty=true;
+  if(persist())rememberFace(active);
 }
 function setTick(id,n){
   const value=Math.round(Math.max(-100,Math.min(100,n)));
@@ -370,8 +410,11 @@ function touchRangeStart(t,e){
   // starts at the existing value. Only a released stationary tap can jump.
   const onTrack=Math.abs(e.clientY-r.top-r.height/2)<=10&&
     e.clientX>=left-4&&e.clientX<=left+width+4;
-  const tap=onTrack&&Math.abs(e.clientX-center)>22?Math.round(200*(e.clientX-left)/width-100):null;
-  t.drag={x:e.clientX,y:e.clientY,base:prev,width,tap,time:e.timeStamp};
+  const delta=e.clientX-center;
+  const weight=Math.min(1,Math.max(0,(Math.abs(delta)-22)/Math.min(28,Math.max(16,width*.16))));
+  const tap=onTrack&&weight?prev+Math.round(delta*200/width*weight*weight*(3-2*weight)):null;
+  t.drag={x:e.clientX,y:e.clientY,base:prev,width,tap,time:e.timeStamp,axis:null,
+    scroll:editZoom?.active?null:layer.scrollTop};
   e.preventDefault();
   t.input.setPointerCapture(t.id);
 }
@@ -381,18 +424,30 @@ function touchRangeMove(t,e){
   // return to zero exact, regardless of how the device batches move events.
   // 2px of jitter, then 2px per tick. Blend into ordinary track travel
   // for larger movements, keeping endpoints reachable even on narrow phones.
-  const dx=e.clientX-x,d=Math.abs(dx),fine=Math.max(0,d-2)*.5;
+  const dx=e.clientX-x,dy=e.clientY-t.drag.y,d=Math.abs(dx),fine=Math.max(0,d-2)*.5;
   // Once movement is reported this is a relative gesture, including the
   // first two dead-zone pixels. Releasing in that zone must never jump.
-  if(e.type==='pointermove'||d>=1||Math.abs(e.clientY-t.drag.y)>=1||
+  if(e.type==='pointermove'||d>=1||Math.abs(dy)>=1||
       e.timeStamp-t.drag.time>280)t.drag.tap=null;
+  // Decide once using the initial intent. Do not turn a scroll into a
+  // parameter change, or lose a horizontal drag that later wanders off-axis.
+  if(!t.drag.axis){
+    if(Math.abs(dy)>=4&&Math.abs(dy)>d*1.15)t.drag.axis='y';
+    else if(d>=3&&d>=Math.abs(dy))t.drag.axis='x';
+    else if(t.drag.tap===null)return;
+  }
+  if(t.drag.axis==='y'){
+    if(t.drag.scroll!==null)layer.scrollTop=t.drag.scroll-dy;
+    return;
+  }
   // Match micro- and medium-length drags across screens. A short track
   // only accelerates over the final approach to its physical end stop.
   const f=Math.min(1,Math.max(0,(d-14)/52));
   const normal=fine+(d*200/Math.max(132,width)-fine)*f*f*(3-2*f);
-  const end=width/2+14,start=Math.min(40,end-16);
-  const fast=Math.min(1,Math.max(0,(d-start)/(end-start)));
-  const travel=normal+(Math.max(normal,d*200/width)-normal)*fast*fast*(3-2*fast);
+  // Bound the steepest part of short rails to 3.5 ticks per CSS pixel.
+  // On the shortest rails the thumb can keep travelling beyond the rail.
+  const end=Math.max(56,width/2+14);
+  const travel=width>=132?normal:Math.max(normal,Math.min(d*200/width,100+(d-end)*3.5));
   const next=e.type==='pointerup'&&t.drag.tap!==null?t.drag.tap:base+Math.sign(dx)*Math.round(travel);
   const value=Math.max(-100,Math.min(100,next));
   if(value===(draft[t.key]||0))return;
@@ -538,7 +593,7 @@ function endRangePointer(e){
   if(t?.id===e.pointerId){
     if(t.drag&&e.type==='pointerup')touchRangeMove(t,e);
     if(t.once&&!t.repeating&&e.type==='pointerup')t.once();
-    finishSlider(e.type==='pointercancel');
+    finishSlider(e.type==='pointercancel'||t.drag?.axis==='y');
   }
 }
 window.addEventListener('pointerup',endRangePointer,true);
@@ -570,7 +625,7 @@ function resetAll(){
   if(!model||!Object.keys(draft).length)return;
   remember(draft);draft={};commitDraft();sliderPanels();schedule();
 }
-function saveEdit(finishing){
+function saveEdit(finishing,afterSave){
   pauseSculpting();
   if(!finishing&&editProtection.guard(()=>saveEdit(false)))return;
   checkPeerDraft();
@@ -581,18 +636,21 @@ function saveEdit(finishing){
     if(!Object.keys(draft).length)return note('喜欢原脸可以点收藏');
     item=storeWork(f,draft);
     if(!item)return;
+    // Saving a snapshot (including an existing duplicate) never replaces
+    // the free editor's draft or its recently used person.
     editProtection.clear();
-    saved[f.id]={...draft};dirty=true;rememberFace(f);
+    if(afterSave){afterSave();note('作品已保存');return}
   }
   editZoom?.dispose();editZoom=null;
-  const ok=persist();pending++;model=null;comparing=false;
+  if(!seedEdit&&dirty)persist();
+  pending++;model=null;comparing=false;
   previewEdit=hasEdit(f);
   if(finishing){
     if(source!=='work'){
       const oldSide=overlaySide;
       viewBack=source==='portrait'?()=>{overlaySide=oldSide;openFace(f)}:source==='final'?showMatch:null;
     }
-    viewWork(item);note(ok&&canSave?'作品已保存':'仅本次保留，请下载海报');
+    viewWork(item);note('作品已保存');
   }else if(source==='final')showMatch();
   else if(source==='portrait')openFace(f);
   else if(source==='work')viewWork(workShown);
@@ -627,12 +685,13 @@ function sculptTarget({x,y,pupil,nose,mouth},side){
     return ['面颊','hollow','apple',1,-1,'cheekZ'];
   }
   const s=x<0?-1:1,dist=Math.abs(x);
+  // The last few links of a braid can sit inside the neck guard.
+  if(CastingRenderer.frontLockHit(active,x,y))return ['侧发',null,'hairLength',s,1,'hairVolume'];
   if(y>330&&dist<160)return null;
   // The moving edge of a blunt fringe sits below the generic crown band.
   // A vertical pull here should lengthen the bangs, not the forehead.
   if(CastingRenderer.hairHit(active,x,y,false))
     return ['发际',null,'hairLine',1,-1,'hairTop'];
-  if(CastingRenderer.frontLockHit(active,x,y))return ['侧发',null,'hairLength',s,1,'hairVolume'];
   if(y< -155)return ['发顶','hairPart','hairTop',1,-1,'hairLine'];
   if(dist>248||(dist>176&&y>140))return ['侧发','hairVolume','hairLength',s,1,'hairTop'];
   if(dist>197&&y> -29&&y<125)return ['耳朵','ear',null,s,1];
@@ -745,6 +804,14 @@ function pauseSculpting(){
 window.addEventListener('resize',()=>{
   if(currentView==='edit'&&!editZoom?.active)pauseSculpting();
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseSculpting()});
-window.addEventListener('pagehide',pauseSculpting);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseSculpting();
+  else if(currentView==='edit'&&model)prepareEditorView(model);
+});
+window.addEventListener('pagehide',()=>{
+  // A quota failure can leave the last committed draft dirty. Roll back
+  // any new in-flight drag before retrying it or tracking a separate trial.
+  pauseSculpting();
+  if(dirty)persist();
+});
 window.addEventListener('blur',pauseSculpting);

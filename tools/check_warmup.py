@@ -25,8 +25,8 @@ def check(page):
       const before=pick();
       const idle=()=>jobs.shift()({timeRemaining:()=>2});
       let n=0;
-      while(jobs.length && ++n<90)idle();
-      const ready=model.warm(false,0);
+      while(jobs.length && ++n<180)idle();
+      const ready=model.warm(false,0)&&model.warm(true,0);
       const neutral=original===document.querySelector('#editor').toDataURL() &&
         before===pick() && !editStack.length && !redoStack.length && !Object.keys(draft).length;
       const img=await load(active.sheet);
@@ -48,10 +48,19 @@ def check(page):
       }
       return {n,ready,neutral,trials};
     }""")
-    assert result["neutral"] and result["ready"] and 0 < result["n"] < 90, result
+    assert result["neutral"] and result["ready"] and 0 < result["n"] < 180, result
     assert all(result["trials"]), result
+    # A front-only draft leaves the profile visually neutral. Its mesh
+    # should still be ready before the first gesture, without changing it.
+    page.evaluate("""()=>{close();active=faces.F143;overlaySide=false;edit({hairVolume:1},true)}""")
+    page.wait_for_function("jobs.length>0")
+    assert page.evaluate("""()=>{
+      let n=0;
+      while(jobs.length && ++n<180)jobs.shift()({timeRemaining:()=>2});
+      return model.warm(true,0)&&n<180&&draft.hairVolume===1&&!editStack.length;
+    }""")
     # A queued callback from a closed portrait should do no work.
-    page.evaluate("side()")
+    page.evaluate("""()=>{close();active=faces.M132;overlaySide=true;edit(null,true)}""")
     page.wait_for_function("jobs.length>0")
     assert page.evaluate("""()=>{
       const old=model;
@@ -70,6 +79,6 @@ if __name__ == "__main__":
         try:
             page = browser.new_page(offline=True, viewport={"width": 390, "height": 844})
             check(page)
-            print("PASS idle mesh, first-touch takeover, both angle renders and exit cancellation")
+            print("PASS idle meshes, both angles, front-only draft and exit cancellation")
         finally:
             browser.close()

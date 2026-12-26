@@ -29,9 +29,10 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
   // Keep the familiar layout if clear. Only pack buttons along an edge
   // when it exposes more of the photographed feature, without zooming out.
   function avoidHeader(targets){
+    header.removeAttribute('data-park');
     const bottom=header.offsetHeight-4;
     const near=targets.filter(([,y,pad])=>y<bottom+pad&&y>bottom-44-pad);
-    if(!near.length){header.removeAttribute('data-park');return}
+    if(!near.length)return;
     const style=getComputedStyle(header);
     const start=parseFloat(style.paddingLeft),end=header.clientWidth-parseFloat(style.paddingRight);
     const widths=controls.map(el=>el.offsetWidth);
@@ -48,6 +49,19 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
         if(hits<best){edge=side;best=hits}
       }
     }
+    // Two widely spaced brows can be under opposite ends of the bar.
+    // A single centred cluster then gives both sides to the canvas.
+    if(best){
+      for(const mode of ['center','apart']){
+        header.dataset.park=mode;
+        const rects=controls.map(el=>[el.offsetLeft,el.offsetLeft+el.offsetWidth]);
+        if(rects.some(([l,r],i)=>l<start||r>end||i&&l<rects[i-1][1]-1))continue;
+        const compact=near.reduce((sum,[x,,pad,weight])=>sum+
+          (rects.some(([l,r])=>x>l-pad&&x<r+pad)?weight:0),0);
+        if(compact<best){edge=mode;best=compact}
+        if(!best)break;
+      }
+    }
     if(edge)header.dataset.park=edge;
     else header.removeAttribute('data-park');
   }
@@ -56,8 +70,16 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     for(const animation of landing)animation.cancel();
     landing=[];
   }
-  function place(){
+  function place(compact=false,cut=0,gap=0){
     stopLanding();
+    sliders.toggleAttribute('data-compact',compact);
+    if(cut){
+      sliders.dataset.split=Math.round(cut/sliders.firstElementChild.offsetHeight);
+      sliders.style.setProperty('--fineGap',gap+'px');
+    }else{
+      sliders.removeAttribute('data-split');
+      sliders.style.removeProperty('--fineGap');
+    }
     if(sliders.hidden || !pane.classList.contains('zoom-edit')){box=null;return}
     // Resolve actual layout coordinates once here. The transform never
     // participates in layout, so pointermove only writes a pair of styles.
@@ -70,15 +92,18 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     const x=sliders.offsetLeft,y=sliders.offsetTop;
     const maxX=Math.max(left,pane.clientWidth-right-w-(side?34:0));
     const maxY=Math.max(top,pane.clientHeight-bottom-h);
-    box={x,y,w,h,left,right,top,maxX,maxY,dx:maxX-left,dy:maxY-top,side};
+    box={x,y,w,h,left,right,top,maxX,maxY,dx:maxX-left,dy:maxY-top,side,cut,gap};
     grip.toggleAttribute('data-side',side);
     move(manual);
   }
-  function overlaps(l,t,offset,[x,y,pad=20]){
-    if(box.side)return y>t-pad&&y<t+box.h+pad&&x>l-pad&&x<l+box.w+34+pad;
-    if(y>=t+box.h+pad||y<=t-34-pad||x<=l-pad||x>=l+box.w+pad)return false;
+  // The eye switch and grip share one strip, even on 224px panels.
+  const gripLeft=(b,offset)=>Math.max(swap.hidden?0:78,b.w/2-38+offset);
+  function overlaps(l,t,offset,[x,y,pad=20],b=box){
+    if(b.side)return y>t-pad&&y<t+b.h+pad&&x>l-pad&&x<l+b.w+34+pad;
+    if(y>=t+b.h+pad||y<=t-34-pad||x<=l-pad||x>=l+b.w+pad)return false;
+    if(b.gap&&y>=t+b.cut+pad&&y<=t+b.cut+b.gap-pad)return false;
     // The handle occupies only a small part of the row above the panel.
-    return y>t-pad||Math.abs(x-l-box.w/2-offset)<38+pad||
+    return y>t-pad||Math.abs(x-l-gripLeft(b,offset)-38)<38+pad||
       (!swap.hidden&&x<l+78+pad);
   }
   function move(pos,offset=0){
@@ -90,7 +115,7 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     b.pos=pos;b.offset=offset;
     sliders.style.transform=pos?'translate3d('+(b.l-b.x)+'px,'+(b.t-b.y)+'px,0)':'';
     swap.style.transform='translate3d('+b.l+'px,'+(b.t-34)+'px,0)';
-    const gx=b.side?b.r:b.l+b.w/2-38+offset,gy=b.side?b.t+b.h/2-38:b.t-34;
+    const gx=b.side?b.r:b.l+gripLeft(b,offset),gy=b.side?b.t+b.h/2-38:b.t-34;
     grip.style.transform='translate3d('+gx+'px,'+gy+'px,0)';
     grip.toggleAttribute('data-moved',!!manual);
   }
@@ -147,6 +172,48 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     move(manual);
     settle();
   };
+  function search(b,targets){
+    const cost=(l,t,d)=>{
+      // Preserve the parked position when possible. In automatic mode
+      // prefer an edge to placing the tracks across the bridge of the nose.
+      const travel=manual?Math.hypot(l-b.left-manual.x*b.dx,t-b.top-manual.y*b.dy)
+        :Math.min(t-b.top,b.top+b.dy-t);
+      return targets.reduce((n,p)=>n+(overlaps(l,t,d,p,b)?p[3]:0),travel>56?24:0);
+    };
+    let best=b===box?cost(b.l,b.t,b.offset):Infinity,choice=null;
+    if(!best)return {best,choice};
+    const x0=b.dx?(b.l-b.left)/b.dx:.5,y0=b.dy?clamp((b.t-b.top)/b.dy):1;
+    const shift=Math.min(116,Math.floor(b.w/2)-43);
+    const candidates=[[x0,y0],[x0,1],[x0,0],[1,1],[0,1],[1,0],[0,0]];
+    // A clear band can be between landmarks, especially after a pan.
+    // Try the safe edges first, or stay near the player's parked grip.
+    for(const [x,y,pad=20] of targets){
+      const positions=[y-pad-b.h-1,y+pad+1,y+pad+35];
+      if(b.gap)positions.push(y-pad-b.cut-1,y+pad+1-b.cut-b.gap);
+      if(b.dy)for(const t of positions){
+        const v=clamp((t-b.top)/b.dy);
+        candidates.push([x0,v]);
+        if(b.dx>40)candidates.push([0,v],[1,v]);
+      }
+      if(b.dx)for(const l of [x-pad-b.w-1,x+pad+1])
+        candidates.push([clamp((l-b.left)/b.dx),y0]);
+    }
+    if(manual){
+      const distance=([x,y])=>Math.hypot((x-x0)*b.dx,(y-y0)*b.dy);
+      candidates.sort((a,b)=>distance(a)-distance(b));
+    }
+    for(const [x,y] of candidates){
+      const l=Math.round(b.left+x*b.dx),t=Math.round(b.top+y*b.dy);
+      for(const offset of b.side?[0]:swap.hidden?[0,shift,-shift]:[0,shift]){
+        const hits=cost(l,t,offset);
+        if(hits>=best)continue;
+        best=hits;
+        choice=[b===box&&x===x0&&y===y0?b.pos:{x,y},offset];
+        if(!best)return {best,choice};
+      }
+    }
+    return {best,choice};
+  }
   return {place,cancel,swap,
     clear(){stopLanding();cancel();box=manual=null;sliders.style.transform='';header.removeAttribute('data-park')},
     get busy(){return !!drag},
@@ -156,37 +223,28 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
       avoidHeader(targets);
       // Test the actual projected hit zones. Moving the grip alone is
       // preferable to relocating all three tracks. Never overwrite manual.
-      const b=box;
-      if(!b||drag||!targets.length)return;
-      const cost=(l,t,d)=>targets.reduce((n,p)=>n+(overlaps(l,t,d,p)?p[3]:0),0);
-      let best=cost(b.l,b.t,b.offset),choice=null;
-      if(!best)return;
-      const x0=b.dx?(b.l-b.left)/b.dx:.5,y0=b.dy?(b.t-b.top)/b.dy:1;
-      const shift=Math.min(116,Math.floor(b.w/2)-43);
-      const candidates=[[x0,y0],[x0,1],[x0,0],[1,1],[0,1],[1,0],[0,0]];
-      if(manual){
-        // Test the boundaries of the protected area, including the grip
-        // above the tracks. Prefer the shortest clear translation.
-        for(const [x,y,pad=20] of targets){
-          if(b.dy)for(const t of [y-pad-b.h-1,y+pad+1,y+pad+35])
-            candidates.push([x0,clamp((t-b.top)/b.dy)]);
-          if(b.dx)for(const l of [x-pad-b.w-1,x+pad+1])
-            candidates.push([clamp((l-b.left)/b.dx),y0]);
+      if(!box||drag||!targets.length)return;
+      let result=search(box,targets);
+      if(result.best>=24&&!sliders.hasAttribute('data-compact')){
+        place(true);
+        let tight=search(box,targets);
+        // On very short screens a full stack can cover an eye even in
+        // the opposite corner. Open one transparent gap between rows.
+        // Score virtual layouts, then apply the winning one only once.
+        if(tight.best>=128&&!box.side&&sliders.children.length===3){
+          for(const gap of [32,56,84,116]){
+            if(gap>box.dy||!tight.best)break;
+            for(const cut of [box.h/3,2*box.h/3]){
+              const attempt=search({...box,dy:box.dy-gap,h:box.h+gap,cut,gap},targets);
+              if(attempt.best<tight.best)tight={...attempt,cut,gap};
+            }
+          }
         }
-        const distance=([x,y])=>Math.hypot((x-x0)*b.dx,(y-y0)*b.dy);
-        candidates.sort((a,b)=>distance(a)-distance(b));
+        if(tight.cut&&tight.best<result.best)place(true,tight.cut,tight.gap);
+        if(tight.best<result.best)result=tight;
+        else place();
       }
-      for(const [x,y] of candidates){
-        const l=Math.round(b.left+x*b.dx),t=Math.round(b.top+y*b.dy);
-        for(const offset of b.side?[0]:swap.hidden?[0,shift,-shift]:[0,shift]){
-          const hits=cost(l,t,offset);
-          if(hits>=best)continue;
-          best=hits;
-          choice=[x===x0&&y===y0?b.pos:{x,y},offset];
-          if(!best)return move(...choice);
-        }
-      }
-      if(choice)move(...choice);
+      if(result.choice)move(...result.choice);
     },
     covered(x,y,pad=25){
       return !!box&&overlaps(box.l,box.t,box.offset,[x,y,pad]);

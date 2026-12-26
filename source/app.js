@@ -77,11 +77,18 @@ function previousView(initial=true){
       localStorage.setItem(storeKey,JSON.stringify(state));
   }catch{$('#savewarn').hidden=false;warnSave()}
 }
+function writeConfirmed(key,data){
+  const value=JSON.stringify(data);
+  localStorage.setItem(key,value);
+  if(localStorage.getItem(key)!==value)throw Error('本机存储写入未确认');
+}
 let dirty=false;
 function persist(kind,id){
+  const editing=dirty&&active&&currentView==='edit'&&!seedEdit;
+  if(!canSave||!$('#savewarn').hidden)return false;
+  let state;
+  try{state=readState()}catch{warnSave();return false}
   try{
-    if(!canSave||!$('#savewarn').hidden)return false;
-    const state=readState();
     // A different open preview may have modified another person.
     if(kind==='like'){
       const merged=new Set(state.liked);
@@ -89,16 +96,25 @@ function persist(kind,id){
       stars=merged;state.liked=[...merged];
     }
     if(kind==='filter')state.filter=selection;
-    if(dirty&&active){
+    if(editing){
       acceptPeerEdit(state.edits[active.id],true);
+      saved[active.id]={...draft};
       if(hasEdit(active))state.edits[active.id]=saved[active.id];
       else delete state.edits[active.id];
     }else if(!kind)return true;
-    localStorage.setItem(storeKey,JSON.stringify(state));
-    if(dirty&&currentView==='edit'&&!seedEdit)draftBase={...draft};
+    writeConfirmed(storeKey,state);
+    if(editing){draftBase={...draft};editProtection.bufferDraft(active.id)}
     dirty=false;return true;
   }
-  catch{$('#savewarn').hidden=false;warnSave();return false}
+  catch{
+    if(editing){
+      const kept=editProtection.bufferDraft(active.id,draftBase,draft);
+      note(kept?'试捏暂存于此标签页，请腾出空间后重试':'试捏未保存，请检查存储空间后重试');
+    }
+    // A failed filter or favourite write must not disable the next save.
+    // Favourite toggles already indicate when they are session-only.
+    return false;
+  }
 }
 window.addEventListener('storage',e=>{
   if(e.key!==storeKey||!canSave||!$('#savewarn').hidden)return;
@@ -507,7 +523,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape')goBack();
   if(currentView==='portrait'&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1);
 });
-window.addEventListener('pagehide',()=>{if(dirty)persist()});
 $('#turn').onclick=()=>{gallerySide=!gallerySide;renderGallery()};
 $('#search').oninput=()=>{
   const query=$('#search').value.trim();
