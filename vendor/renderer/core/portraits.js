@@ -600,7 +600,7 @@ function createRenderer(canvas,softwareOnly=false) {
 
 // One entry per pose.
 
-function pose(values){
+function pose(values, link){
   const v={};
   for(const key of Object.keys(values)){
     const raw=values[key];
@@ -618,9 +618,8 @@ function pose(values){
     const influence=(id,amount)=>{
       for(const key of paired.has(id)?[id+'L',id+'R']:[id]){
         const input=v[key]||0;
-        // Secondary motion yields to a manual override at either end.
-        // A constant residual would clip the last few steps of travel.
-        v[key]=clip(input+amount*(1-Math.abs(input)));
+        // Puzzles retain their original response and calibrated solutions.
+        v[key]=link?link(input,amount):clip(input+amount*(1-Math.abs(input)));
       }
     };
     influence('temple',get('cheek')*.27+get('width')*.12);

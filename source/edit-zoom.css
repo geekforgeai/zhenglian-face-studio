@@ -251,6 +251,18 @@
 #editFineMove:active{cursor:grabbing}
 #editFineMove:active::before{background:#fff;width:46px}
 .zoom-edit.canvas-touch #editFineMove,.zoom-edit:has(.hold.on) #editFineMove{pointer-events:none;opacity:0}
+#editSwapEye{display:none}
+.editPane.zoom-edit.fine-open:not(.groups-open):not(.tools-open) #editSwapEye:not([hidden]){
+  display:flex;position:absolute;top:0;left:0;z-index:2;
+  align-items:center;justify-content:center;touch-action:none;
+  width:78px;min-width:0;min-height:0;height:34px;padding:0;margin:0;
+  border:0;box-shadow:none;border-radius:17px;background:#25161a42;
+  color:white;text-shadow:var(--legible);font:550 13px/1 var(--title);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+.zoom-edit.canvas-touch #editSwapEye,.zoom-edit:has(.hold.on) #editSwapEye{
+  pointer-events:none;opacity:0
+}
 .editPane .fineRow[data-unavailable] :is(input,button,output){opacity:.24;pointer-events:none}
 .editPane .fineRow[data-unavailable]{position:relative}
 .editPane .fineRow[data-unavailable]::after{
@@ -271,6 +283,7 @@
 .editPane.zoom-edit #editor[data-fade="left"]{mask-image:linear-gradient(to right,transparent,#000 7%)}
 .editPane.zoom-edit #editor[data-fade="right"]{mask-image:linear-gradient(to left,transparent,#000 7%)}
 .editPane.zoom-edit #editor[data-fade="both"]{mask-image:linear-gradient(to right,transparent,#000 7% 93%,transparent)}
+.editPane.zoom-edit #editor[data-soft-top]{mask-image:linear-gradient(to bottom,transparent,#000 6%)}
 .zoomDock{grid-template-columns:minmax(0,1fr)}
 .zoomTools,.zoomStep{min-width:0}
 @media(orientation:landscape) and (max-width:690px){

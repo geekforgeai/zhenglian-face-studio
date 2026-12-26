@@ -18,7 +18,7 @@ const backupSize=json=>new Blob([json]).size;
 function backupJSON(list,likes=stars,edits=saved,progress=insights.milestones()){
   const entries=records.filter(f=>likes.has(f.id)||Object.keys(edits[f.id]||{}).length)
     .map(f=>({编号:f.id,人物:f.name,风格:f.tag,收藏:likes.has(f.id),参数:edits[f.id]||{}}));
-  return JSON.stringify({版本:'正脸挺好的 · V3.23',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
+  return JSON.stringify({版本:'正脸挺好的 · V3.24',收藏名单:[...likes],选择和试捏记录:entries,作品:list,挑战纪录:progress||undefined});
 }
 function readAlbum(){
   const list=readValue('album',[]);
@@ -60,7 +60,7 @@ function exportBackup(){
     if(data.size>backupLimit)return note('备份超过 5 MiB，未导出。现有记录已保留');
     const a=document.createElement('a');
     a.href=URL.createObjectURL(data);
-    a.download='正脸挺好的-V3.23-作品与挑战纪录.json';
+    a.download='正脸挺好的-V3.24-作品与挑战纪录.json';
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }catch{note('备份下载失败，请重试')}
 }

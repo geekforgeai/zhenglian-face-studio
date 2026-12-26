@@ -31,7 +31,7 @@ def make(src28: Path) -> str:
     marker = "});\n        weightsAt[i]=Math.max(weightsAt[i],hair*fade);"
     assert surface.count(marker)==1 and surface.count('const forces=')==1
     surface = surface.replace('const forces=', '''const partMask=p.precise&&!side&&p.cut.kind!=='none'
-    ? portraitInterior(material,0,0,w,h,cols,rows) : null;
+    ? rootMask(p,material,w,h,cols,rows) : null;
   const forces=''').replace(marker, '''},partMask?partMask(col,row):0);
         weightsAt[i]=Math.max(weightsAt[i],hair*fade);''')
     link_marker = "weights(p,X,Y,Z,(id,s,dx,dy,dz)=>{"
@@ -50,7 +50,7 @@ def make(src28: Path) -> str:
             "return {...form,v};", "return {...form,v,load};"),
         cuts, hair,
         surface,
-        section("function pose(values)", "// Inverse of draw's"),
+        section("function pose(values, link)", "// Inverse of draw's"),
         linkage, adapter,
         "})();",
     ))

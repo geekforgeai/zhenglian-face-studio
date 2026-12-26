@@ -34,9 +34,17 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Exercise the local game with network access disabled
         run: python tools/smoke.py dist
-      - name: Verify gestures, hair protection and challenges
+      - name: Check precision, gesture cancellation and framing
         run: |
           python tools/check_gestures.py
+          python tools/check_precision_touch.py
+          python tools/check_framing.py
+      - name: Check hair interaction, projected pixels and contour protection
+        run: |
           python tools/check_hair_ui.py
           python tools/check_hair_mesh.py --all
+          python tools/check_hair_pixels.py --all
+      - name: Check linked adjustments and game modes
+        run: |
+          python tools/check_linkage.py
           python tools/check_challenges.py

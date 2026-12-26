@@ -2,11 +2,11 @@
 
 # 正脸挺好的
 
-**V3.23 · 自然精塑版**
+**V3.24 · 极致精修版**
 
 在两张人像间找出细微差异，或试着只改五官和发型，把同一张脸捏出不同的气质。
 
-[全屏捏脸](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/?edit=full&v=323n)　·　[开始找茬](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
+[全屏捏脸](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/?edit=full&v=324n)　·　[开始找茬](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
 
 [![构建与回归测试](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml)
 [![代码许可](https://img.shields.io/badge/code-PolyForm_Noncommercial_1.0.0-783244)](LICENSE)
@@ -33,6 +33,15 @@
 
 编辑器使用正侧两张照片及校准网格。视角可以切换，不支持任意角度旋转。发型按可见发束调整，短寸、盘发、光头等会限制不适用的项目。设备、浏览器和站点不同，本地进度可能各自独立。清除站点数据前请导出重要作品。
 
+## 精调手势
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 微调一个参数 | 按住圆点轻拖，小幅移动可逐格调整。大幅拖动覆盖完整行程，点轨道可跳转，± 键每次一格。 |
+| 看清眼尾 | 在眼睛、眼型或眉形组放大，空间不足时镜头聚焦一只眼。点「看右眼」或「看左眼」换边，双眼保持联动。 |
+| 让开被挡住的部位 | 拖白色横条移动面板，轻点恢复自动避让。双指在画面上平移时，松手保留取景。 |
+| 调整头发 | 长度跟随可见的发束，必要时自动切到侧脸。齐刘海可直接上下推拉边缘。 |
+
 ## 在本地构建
 
 需要 Python 3.12，构建只用标准库。在仓库根目录运行以下命令。
@@ -54,8 +63,12 @@ python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
 python tools/smoke.py dist
 python tools/check_gestures.py
+python tools/check_precision_touch.py
+python tools/check_framing.py
+python tools/check_linkage.py
 python tools/check_hair_ui.py
 python tools/check_hair_mesh.py --all
+python tools/check_hair_pixels.py --all
 python tools/check_challenges.py
 ```
 

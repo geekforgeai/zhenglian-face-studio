@@ -4,7 +4,7 @@
 // Distances are expressed in the renderer's model units before slider gain.
 const cutProfiles = {
   none:  ['光头',       0,  0,  0,  0],
-  buzz:  ['短寸',       8,  7,  7,  0],
+  buzz:  ['短寸',       8, 10,  7,  0],
   crop:  ['利落短发',  17, 13, 15,  0],
   knot:  ['盘发',      23, 19, 24, 36],
   tie:   ['马尾',      26, 20, 22, 39],
@@ -43,13 +43,47 @@ const tiedRoots = new Set(('F10 F14 F18 F22 F26 F30 F32 F34 F49 F55 F63 F67 F71 
 // A single plait drapes over a specific shoulder. Never apply a matching
 // stretch to the empty shoulder. Some are visible only in the profile.
 const plaitSide={F19:-1,F29:1,F42:-1,F101:1,F136:-1,F147:1};
-const rearPlaits=new Set(['F73','F82','F96','F124']);
+// The visible tips on these photos lie behind the cheek or the ear.
+// Calibrated once by comparing both signs on each rendered angle, so there
+// is no extra decoding, canvas readback or camera switching during a drag.
+const rearEnds=new Set((
+  'F12 F21 F23 F36 F37 F73 F82 F96 F119 F124 F135 F137 F149 '+
+  'M25 M38 M41 M51 M55 M109 M116 M125 M130 M142 M144 M148'
+).split(' '));
 const hairKeys = ['hairLength','hairVolume','hairTop','hairPart','hairLine','hairBack'];
 function cutFor(face) {
   return cutIndex[face?.id] || 'short';
 }
 function hairKind(face) {
   return cutProfiles[cutFor(face)][0];
+}
+function isFringe(face) {
+  return bluntBangs.has(face?.id);
+}
+// In these crops pale hair or a narrow strip of scalp connects the part
+// to the studio background. Each ellipse was checked against the photo,
+// strictly inside the hair silhouette, leaving the top crop undisturbed.
+// Centre and radii in fractions of the complete front tile.
+const rootPatches={
+  F98:[.509,.125,.148,.116],
+  F101:[.506,.103,.164,.096],
+  M149:[.498,.119,.144,.108]
+};
+function rootMask(p,tile,w,h,cols,rows) {
+  const mask=portraitInterior(tile,0,0,w,h,cols,rows);
+  if(!p.cut.patch)return mask;
+  const [cx,cy,rx,ry]=p.cut.patch;
+  const unit=Math.min(rx*(cols-1),ry*(rows-1));
+  return (x,y)=>{
+    const d=Math.hypot((x/(cols-1)-cx)/rx,(y/(rows-1)-cy)/ry);
+    return Math.max(mask(x,y),unit*(1-d));
+  };
+}
+function hairRootFocus(face) {
+  const patch=rootPatches[face?.id];
+  if(!patch)return [0,-1.18];
+  const [top,bottom,,eyes,,,lips]=face.row;
+  return [0,(patch[1]*(bottom-top)-eyes)/(lips-eyes)];
 }
 // The camera follows the same lock that the mesh moves. Coordinates are
 // normalised by the measured pupil-to-mouth distance on the atlas row.
@@ -67,7 +101,7 @@ function hairRules(face) {
   if(kind==='buzz'||kind==='crop'){
     disabled.hairPart='短发无分缝';
     disabled.hairLength='无可见发尾';
-  }else if(bluntBangs.has(face?.id)){
+  }else if(isFringe(face)){
     disabled.hairPart='齐刘海无分缝';
   }else if(tiedRoots.has(face?.id)){
     disabled.hairPart='发根已束起';
@@ -76,10 +110,8 @@ function hairRules(face) {
   if(kind==='slick')disabled.hairLength='发尾已梳起';
   return disabled;
 }
-// F37's blunt bob ends behind the ears. Its near-white tips against
-// the background are legible only in the side photograph.
 function hairSide(face,key) {
-  return key==='hairBack'||(key==='hairLength'&&(cutFor(face)==='tie'||face?.id==='F37'||rearPlaits.has(face?.id)));
+  return key==='hairBack'||(key==='hairLength'&&(cutFor(face)==='tie'||rearEnds.has(face?.id)));
 }
 
 // Add a sparse field at mesh construction, never during a pointer move.
@@ -101,10 +133,13 @@ function sculptHair(p,side,x,y,z,add,edge) {
   const forehead=side?1:Math.max(inside,smooth((173-X)/72)*smooth((y+282)/71));
   if(y < -86){
     // Lift the crown vertically while anchoring the start of the forehead.
-    const crown=gauss((y+263)/96)*smooth((-y-121)/114);
+    const crown=gauss((y+(kind==='buzz'?238:263))/96)*smooth((-y-121)/114);
     if(crown)add('hairTop',0,-top*crown,0);
     if(!side && !disabled.hairPart){
-      const roots=inside*smooth((164-X)/116)*smooth((-y-115)/74)*smooth((y+365)/104);
+      // Distance to the edge attenuates motion smoothly even in the
+      // hand-calibrated patches. Do not use the forehead fallback here.
+      const rootFade=p.cut.patch?smooth((edge-4)/7):inside;
+      const roots=rootFade*smooth((164-X)/116)*smooth((-y-115)/74)*smooth((y+365)/104);
       if(roots)add('hairPart',part*roots,0,0);
     }
     // A curved, narrow hairline, accentuated at the temples. A straight
@@ -113,7 +148,7 @@ function sculptHair(p,side,x,y,z,add,edge) {
     const band=fringe?-125:-196+temple*44;
     const border=side?smooth((z-62)/101):smooth((193-X)/63)*forehead;
     const line=gauss((y-band)/(fringe?48:53))*smooth((-y-86)/41)*border;
-    const travel=fringe?29:(cropped?21:34);
+    const travel=fringe?29:(cropped?26:34);
     if(line)add('hairLine',side||fringe?0:sign*16*temple*line,
       -travel*line*(fringe?1:.65+.48*temple),side?-9*line:0);
   }
@@ -135,13 +170,17 @@ function sculptHair(p,side,x,y,z,add,edge) {
       if(!plait||sign===plait){
         const strand=guard*gauss((X-190)/68)*smooth((X-153)/35);
         const tail=strand*gauss((y-215)/92)*smooth((y-66)/114)*smooth((289-y)/74);
-        if(tail)add('hairLength',0,24*tail,0);
+        if(tail)add('hairLength',-sign*6*tail,29*tail,0);
       }
     }else if(length||tied){
       const end=kind==='bob'?182:kind==='flow'?132:230;
-      const depth=kind==='bob'?38:kind==='flow'?31:tied?21:27;
+      const depth=kind==='bob'?38:kind==='flow'?31:tied?25:29;
       const tail=veil*gauss((y-end)/113)*smooth((y-5)/95)*smooth((328-y)/86);
-      if(tail)add('hairLength',0,depth*tail,0);
+      // A little arc at the ends keeps vertical, low-contrast
+      // strands from sliding along themselves. The ear guard and crop
+      // taper apply equally to length and to this secondary movement.
+      const bend=kind==='bob'||kind==='flow'?2.5:tied?7:side?-6:8;
+      if(tail)add('hairLength',side?0:sign*bend*tail,depth*tail,side?-bend*tail:0);
     }
   }
   if(short && y < -78){

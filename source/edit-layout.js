@@ -17,7 +17,10 @@ function mountFineLayout(pane,sliders,blocked,reset){
   grip.title='拖动滑块面板，轻点恢复自动避让';
   grip.setAttribute('aria-label',grip.title);
   grip.setAttribute('aria-controls',sliders.id);
-  pane.append(grip);
+  const swap=document.createElement('button');
+  swap.id='editSwapEye';swap.type='button';swap.hidden=true;
+  swap.setAttribute('aria-controls','editor');
+  pane.append(grip,swap);
   let manual=null,drag=null,box=null;
   const clamp=n=>Math.max(0,Math.min(1,n));
   function place(){
@@ -35,20 +38,28 @@ function mountFineLayout(pane,sliders,blocked,reset){
     box={x,y,w,h,left,top,maxX,maxY,dx:maxX-left,dy:maxY-top};
     move(manual);
   }
-  function move(pos){
+  function overlaps(l,t,offset,[x,y,pad=20]){
+    if(y>=t+box.h+pad||y<=t-34-pad||x<=l-pad||x>=l+box.w+pad)return false;
+    // The handle occupies only a small part of the row above the panel.
+    return y>t-pad||Math.abs(x-l-box.w/2-offset)<38+pad||
+      (!swap.hidden&&x<l+78+pad);
+  }
+  function move(pos,offset=0){
     if(!box)return;
     const b=box;
     b.l=pos?Math.round(b.left+b.dx*pos.x):b.x;
     b.t=pos?Math.round(b.top+b.dy*pos.y):b.y;
     b.r=b.l+b.w;b.b=b.t+b.h;
+    b.pos=pos;b.offset=offset;
     sliders.style.transform=pos?'translate3d('+(b.l-b.x)+'px,'+(b.t-b.y)+'px,0)':'';
-    grip.style.transform='translate3d('+(b.l+b.w/2-38)+'px,'+(b.t-34)+'px,0)';
-    grip.toggleAttribute('data-moved',!!pos);
+    swap.style.transform='translate3d('+b.l+'px,'+(b.t-34)+'px,0)';
+    grip.style.transform='translate3d('+(b.l+b.w/2-38+offset)+'px,'+(b.t-34)+'px,0)';
+    grip.toggleAttribute('data-moved',!!manual);
   }
   function cancel(){
     if(!drag)return;
-    const {id,prev}=drag;
-    drag=null;manual=prev;move(manual);
+    const {id,prev,pos,offset}=drag;
+    drag=null;manual=prev;move(pos,offset);
     if(grip.hasPointerCapture(id))grip.releasePointerCapture(id);
   }
   function auto(){
@@ -58,7 +69,7 @@ function mountFineLayout(pane,sliders,blocked,reset){
     if(blocked()||!box||!e.isPrimary||e.button!==0)return;
     e.preventDefault();
     grip.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,prev:manual,x:e.clientX,y:e.clientY,l:box.l,t:box.t};
+    drag={id:e.pointerId,prev:manual,pos:box.pos,offset:box.offset,x:e.clientX,y:e.clientY,l:box.l,t:box.t};
   };
   grip.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return;
@@ -68,12 +79,12 @@ function mountFineLayout(pane,sliders,blocked,reset){
     const b=box;
     manual={x:b.dx?clamp((drag.l+dx-b.left)/b.dx):.5,
       y:b.dy?clamp((drag.t+dy-b.top)/b.dy):1};
-    move(manual);
+    move(manual,drag.offset);
   };
   grip.onpointerup=e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const tap=!drag.moved;drag=null;
-    if(tap)auto();else move(manual);
+    if(tap)auto();
   };
   grip.onlostpointercapture=grip.onpointercancel=e=>{if(e.pointerId===drag?.id)cancel()};
   grip.onclick=e=>{if(!e.detail&&!blocked())auto()};
@@ -85,26 +96,36 @@ function mountFineLayout(pane,sliders,blocked,reset){
     manual={x:b.dx?clamp((b.l-b.left+dx*24)/b.dx):.5,y:b.dy?clamp((b.t-b.top+dy*24)/b.dy):1};
     move(manual);
   };
-  return {place,cancel,
+  return {place,cancel,swap,
     clear(){cancel();box=manual=null;sliders.style.transform=''},
     get busy(){return !!drag},
     get manual(){return !!manual},
     get bounds(){return box},
-    avoid(x,y){
-      // A manual preference survives temporary avoidance. Only a fresh
-      // selection can relocate it, never move the range under a finger.
+    avoid(targets){
+      // Test the actual projected hit zones. Moving the grip alone is
+      // preferable to relocating all three tracks. Never overwrite manual.
       const b=box;
-      if(!b||drag||!this.covered(x,y,38))return;
-      const opposite=y>(b.top+b.maxY+b.h-34)/2?0:1;
-      const lateral=x>(b.left+b.maxX+b.w)/2?0:1;
-      const pos={x:manual?.x??(b.dx?(b.l-b.left)/b.dx:.5),y:opposite};
-      if(b.dx>b.w*.5)pos.x=lateral;
-      move(pos);
+      if(!b||drag||!targets.length)return;
+      const cost=(l,t,d)=>targets.reduce((n,p)=>n+Number(overlaps(l,t,d,p)),0);
+      let best=cost(b.l,b.t,b.offset),choice=null;
+      if(!best)return;
+      const x0=b.dx?(b.l-b.left)/b.dx:.5,y0=b.dy?(b.t-b.top)/b.dy:1;
+      const shift=Math.min(116,Math.floor(b.w/2)-43);
+      const candidates=[[x0,y0],[x0,1],[x0,0],[1,1],[0,1],[1,0],[0,0]];
+      for(const [x,y] of candidates){
+        const l=Math.round(b.left+x*b.dx),t=Math.round(b.top+y*b.dy);
+        for(const offset of swap.hidden?[0,shift,-shift]:[0,shift]){
+          const hits=cost(l,t,offset);
+          if(hits>=best)continue;
+          best=hits;
+          choice=[x===x0&&y===y0?b.pos:{x,y},offset];
+          if(!best)return move(...choice);
+        }
+      }
+      if(choice)move(...choice);
     },
     covered(x,y,pad=25){
-      const b=box;
-      return !!(b && x>b.l-pad && x<b.r+pad && y<b.b+pad &&
-        y>b.t-pad-(Math.abs(x-(b.l+b.r)/2)<38+pad?34:0));
+      return !!box&&overlaps(box.l,box.t,box.offset,[x,y,pad]);
     }
   };
 }

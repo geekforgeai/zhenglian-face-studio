@@ -13,7 +13,8 @@ import engine
 APIS = r"""return {draw,pick,metrics(side){
   const i=+side,tile=tiles[i]??=isolate(i);
   const mesh=surfaces[i]??=buildSurface(p,side,tile);
-  const mask=side?null:portraitInterior(tile,0,0,split,height);
+  const mask=side?null:rootMask(p,tile,split,height,103,113);
+  const raw=side?null:portraitInterior(tile,0,0,split,height);
   const ctx=side?p.profile:p.front,[left,start]=p.frames[i];
   const project=ticks=>mesh.project(editingPose({cheekZ:0,...ticks},true)).slice();
   const base=project({});
@@ -33,7 +34,11 @@ APIS = r"""return {draw,pick,metrics(side){
       if(!side&&key==='hairLength'&&p.cut.plait&&x*p.cut.plait<0)
         stats.shoulder=Math.max(stats.shoulder,d);
       if(key==='hairPart'&&!side){
-        if(mask(j/6%103,Math.floor(j/618))<=2||Math.abs(x)>180||y>=-95)
+        const col=j/6%103,row=Math.floor(j/618);
+        // Only the three manually verified interior scalp patches may
+        // correct the flood fill. Check the original guard everywhere else.
+        const patch=['F98','F101','M149'].includes(face.id)&&col>=35&&col<=69&&row>=3&&row<28;
+        if(mask(col,row)<=2||(!patch&&raw(col,row)<=2)||Math.abs(x)>180||y>=-95)
           stats.contour=Math.max(stats.contour,d);
         stats.vertical=Math.max(stats.vertical,Math.abs(dy));
       }
@@ -106,7 +111,7 @@ CHECK = r"""async all=>{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path,
-                        default=ROOT / "dist" / "正脸挺好的-V3.23-自然精塑版.html")
+                        default=ROOT / "dist" / "正脸挺好的-V3.24-极致精修版.html")
     parser.add_argument("--all", action="store_true", help="Sample the mesh of every portrait.")
     args = parser.parse_args()
     source = engine.make(ROOT / "vendor" / "renderer")

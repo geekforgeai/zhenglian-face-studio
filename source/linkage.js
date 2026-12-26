@@ -1,5 +1,13 @@
 // Editing only. Keep the puzzle meshes, raw slider values and undo records
 // independent from the extra deformation field.
+function linkedInput(input, amount) {
+  // Limit *combined* secondary motion. A nearby feature may move at most
+  // 16% of this slider's range. Fade it out smoothly near either endpoint.
+  // At zero the manual slope is exactly one in both directions. Even at
+  // full travel it is >= 1 - 4 * .16 = .36, without a dead zone or a clip.
+  return input + .16*Math.tanh(amount/.16)*(1-sq(sq(input)));
+}
+
 function refineLinks(form, values) {
   // naturalForm protects a region by sharing a single travel budget. In a
   // busy region that also attenuates earlier, deliberate edits. Return part
@@ -18,7 +26,20 @@ function refineLinks(form, values) {
 // Add local forces once, when building the two meshes. No additional pixel
 // pass on a drag. The model's positive y axis runs from forehead to chin.
 function detailLinks(p,side,x,y,z,emit) {
-  if (side || y<0 || y>365 || z<=-45) return;
+  if (side) {
+    // In profile the front of the mandible and the chin share a wide
+    // support. Keep the jaw strongest under the lower lip and along the
+    // ramus. Let chin projection control the local rounded tip instead.
+    if (y>100 && z>30) {
+      const tip=gauss((z-p.lipZ+22)/78)*gauss((y-266)/52);
+      const jaw=gauss((y-230)/119)*smooth((y-95)/122)*smooth((z+18)/155);
+      const chin=gauss(x/143)*gauss((y-269)/85)*smooth((z-30)/150);
+      emit('lowerJaw',0,0,0,-17*jaw*tip);
+      emit('chinZ',0,0,0,28*chin*(tip-1));
+    }
+    return;
+  }
+  if (y<0 || y>365 || z<=-45) return;
   const X=Math.abs(x), nose=y-p.front[4], lip=y-p.front[5];
   const mid=smooth((z-165)/82);
   if (mid && X<125) {
@@ -30,6 +51,10 @@ function detailLinks(p,side,x,y,z,emit) {
       const s=x<0?-1:1;
       emit('noseW',s,4*s*wing-.36*x*tip,0,0);
       emit('ball',0,-s*3.7*wing,(nose*.19+2.8)*tip,0);
+      // Rotation lifts the tip relative to the alae. Translating the
+      // entire nose carries both wings and the lower bridge together.
+      emit('up',0,s*2.5*wing,4.5*wing,0);
+      emit('noseY',0,0,4*wing+5*gauss(x/45)*gauss((nose+39)/27)*mid,0);
     }
     // Stretch the central column between nose and Cupid's bow. Corners
     // move much less than they do with the full-lip vertical control.

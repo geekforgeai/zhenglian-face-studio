@@ -26,7 +26,7 @@ function editingPose(values, precise) {
       values[id] = x * (1 + k * sq(1 - Math.abs(x)));
     }
   }
-  return precise ? refineLinks(pose(values), values) : pose(values);
+  return precise ? refineLinks(pose(values, linkedInput), values) : pose(values);
 }
 
 function deform(surface, values, precise) {
@@ -76,8 +76,8 @@ function open(img, female, row, precise = true, face) {
   const p = {
     ...subjects[sex], style: sex, exposed: true, precise, size: [w, h],
     cut: precise ? {
-      kind: cutFor(face), disabled: hairRules(face), fringe: bluntBangs.has(face?.id),
-      plait: plaitSide[face?.id],
+      kind: cutFor(face), disabled: hairRules(face), fringe: isFringe(face),
+      plait: plaitSide[face?.id], patch: rootPatches[face?.id],
     } : null,
     frames: [[0, top, split, height], [split, top, w - split, height]],
     front: [cx, top + eyes, k, clip(half / k, 60, 105),
@@ -164,4 +164,5 @@ function open(img, female, row, precise = true, face) {
   return {draw,pick};
 }
 
-window.CastingRenderer = Object.freeze({open, hairKind, hairRules, hairSide, hairFocus, keys: Object.freeze(keys.slice())});
+window.CastingRenderer = Object.freeze({open, hairKind, hairRules, hairSide, hairFocus, hairRootFocus, isFringe,
+  keys: Object.freeze(keys.slice())});

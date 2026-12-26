@@ -256,6 +256,34 @@ function paintEditRange(input){
   input.style.setProperty('--copy-upper',Math.max(pct,50)+'%');
   input.nextElementSibling.textContent=input.value;
 }
+// Native touch ranges can withhold the first 15px of travel and jump by
+// dozens of ticks on short tracks. Only touch drags use the relative path.
+// Keep the real range, its accessible value, keyboard and mouse behaviour.
+function touchRangeStart(t,e){
+  const r=t.input.getBoundingClientRect(),thumb=editZoom?.active?19:24;
+  const width=Math.max(1,r.width-thumb),left=r.left+thumb/2;
+  const prev=t.input.valueAsNumber,center=left+width*(prev+100)/200;
+  const onThumb=Math.abs(e.clientX-center)<=thumb/2+3;
+  const value=onThumb?prev:Math.round(200*(e.clientX-left)/width-100);
+  t.drag={x:e.clientX,base:Math.max(-100,Math.min(100,value)),width};
+  e.preventDefault();
+  t.input.setPointerCapture(t.id);
+  touchRangeMove(t,e);
+}
+function touchRangeMove(t,e){
+  const {x,base,width}=t.drag;
+  // Displacement from the original contact keeps direction changes and the
+  // return to zero exact, regardless of how the device batches move events.
+  // 2px of jitter, then 2px per tick. Blend into ordinary track travel
+  // for larger movements, keeping endpoints reachable even on narrow phones.
+  const dx=e.clientX-x,d=Math.abs(dx),fine=Math.max(0,d-2)*.5;
+  const f=Math.min(1,Math.max(0,(d-14)/Math.min(52,Math.max(24,width*.35))));
+  const travel=fine+(d*200/width-fine)*f*f*(3-2*f);
+  const value=Math.max(-100,Math.min(100,base+Math.sign(dx)*Math.round(travel)));
+  if(value===(draft[t.key]||0))return;
+  t.input.value=value;
+  changeParam({target:t.input,contact:t});
+}
 // A range drag is one provisional edit. Native change is absent when the
 // thumb returns to its original value, and after many system interruptions.
 let sliderTouch=null,fineContact=null,cancelledRange=null;
@@ -273,6 +301,14 @@ function mountFineSteps(sliders){
     if(!sliderTouch)commitDraft();
   }
   function blocked(){return !model||gesture||comparing||sliderTouch||editZoom?.busy}
+  // Block the native range's delayed second interpretation of a touch.
+  // Mouse and assistive technology still use the normal input/change path.
+  sliders.addEventListener('touchstart',e=>{
+    if(e.cancelable&&e.target.matches('input[data-param]'))e.preventDefault();
+  },{passive:false});
+  sliders.addEventListener('lostpointercapture',e=>{
+    if(sliderTouch?.drag&&sliderTouch.id===e.pointerId)finishSlider(true);
+  });
   sliders.addEventListener('pointerdown',e=>{
     if(fineContact?.pointerId===e.pointerId)fineContact.disarm=disarm;
     if(e.target!==armed)disarm();
@@ -331,6 +367,7 @@ function finishSlider(cancel=false){
     paintEditRange(t.input);editZoom?.restoreFrame(t.camera);schedule();
   }else if(draft[t.key]!==t.before[t.key]){
     remember(t.before);commitDraft();
+    editZoom?.settle?.();
   }
   editStatus();
   if(peerPending&&!seedEdit)checkPeerDraft();
@@ -343,7 +380,7 @@ layer.addEventListener('pointerdown',e=>{
   // the new camera so neither a provisional value nor its angle survives.
   if(e.pointerType==='touch'&&editZoom?.active){
     if(e.isPrimary){
-      fineContact=e.target.closest('.sliders,#editFineMove,.head button,.zoomGroups,.zoomDock')?
+      fineContact=e.target.closest('.sliders,#editFineMove,#editSwapEye,.head button,.zoomGroups,.zoomDock')?
         {pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY,owner:editZoom}:null;
     }else if(fineContact?.owner===editZoom){
       const first=fineContact;
@@ -361,8 +398,10 @@ layer.addEventListener('pointerdown',e=>{
   if(!input||e.button!==0||!model)return;
   sliderTouch={id:e.pointerId,input,key:input.dataset.param,before:{...draft},camera:editZoom?.snapshot()};
   editZoom?.prepareParam(sliderTouch.key);
+  if(e.pointerType==='touch')touchRangeStart(sliderTouch,e);
 },true);
 window.addEventListener('pointermove',e=>{
+  if(sliderTouch?.drag&&sliderTouch.id===e.pointerId)touchRangeMove(sliderTouch,e);
   if(fineContact?.pointerId!==e.pointerId)return;
   fineContact.clientX=e.clientX;fineContact.clientY=e.clientY;
 },true);
@@ -370,6 +409,7 @@ function endRangePointer(e){
   if(fineContact?.pointerId===e.pointerId)fineContact=null;
   const t=sliderTouch;
   if(t?.id===e.pointerId){
+    if(t.drag&&e.type==='pointerup')touchRangeMove(t,e);
     if(t.once&&!t.repeating&&e.type==='pointerup')t.once();
     finishSlider(e.type==='pointercancel');
   }
@@ -385,7 +425,8 @@ layer.addEventListener('click',e=>{
 },true);
 function changeParam(e){
   const el=e.target,id=el.dataset.param;if(!id||!active||!model||currentView!=='edit')return;
-  if(cancelledRange?.input===el||el.disabled||!allowedHair(id)||gesture||comparing||
+  if(cancelledRange?.input===el||sliderTouch?.drag&&e.contact!==sliderTouch||
+      el.disabled||!allowedHair(id)||gesture||comparing||
       editZoom?.busy||sliderTouch&&sliderTouch.input!==el){
     el.value=draft[id]||0;paintEditRange(el);return;
   }
@@ -460,6 +501,10 @@ function sculptTarget({x,y,pupil,nose,mouth},side){
   }
   const s=x<0?-1:1,dist=Math.abs(x);
   if(y>330&&dist<160)return null;
+  // The moving edge of a blunt fringe sits below the generic crown band.
+  // A vertical pull here should lengthen the bangs, not the forehead.
+  if(y>=-164&&y<=-87&&dist<139&&CastingRenderer.isFringe(active))
+    return ['发际',null,'hairLine',1,-1,'hairTop'];
   if(y< -155)return ['发顶','hairPart','hairTop',1,-1,'hairLine'];
   if(dist>248||(dist>176&&y>140))return ['侧发','hairVolume','hairLength',s,1,'hairTop'];
   if(dist>197&&y> -29&&y<125)return ['耳朵','ear',null,s,1];
