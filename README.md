@@ -6,9 +6,9 @@
 
 在两张人像间找出细微差异，或试着只改五官和发型，把同一张脸捏出不同的气质。
 
-[全屏捏脸](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/?edit=full&v=323n)　·　[开始找茬](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/)　·　[下载离线版](https://github.com/zhouyiyi0220/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
+[全屏捏脸](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/?edit=full&v=323n)　·　[开始找茬](https://zhenglian-313-g1y8m6f.zjxlink.chatgpt.site/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
 
-[![构建与回归测试](https://github.com/zhouyiyi0220/zhenglian-face-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/zhouyiyi0220/zhenglian-face-studio/actions/workflows/ci.yml)
+[![构建与回归测试](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml)
 [![代码许可](https://img.shields.io/badge/code-PolyForm_Noncommercial_1.0.0-783244)](LICENSE)
 
 <img src="docs/game.jpg" width="23%" alt="双图找茬">
@@ -59,7 +59,7 @@ python tools/check_hair_mesh.py --all
 python tools/check_challenges.py
 ```
 
-[工程结构](docs/architecture.md) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md) · [报告问题](https://github.com/zhouyiyi0220/zhenglian-face-studio/issues/new/choose)
+[工程结构](docs/architecture.md) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md) · [报告问题](https://github.com/geekforgeai/zhenglian-face-studio/issues/new/choose)
 
 ## 许可边界
 

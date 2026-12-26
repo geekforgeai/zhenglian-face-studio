@@ -1,6 +1,6 @@
 # 版本记录
 
-## [3.23.0](https://github.com/zhouyiyi0220/zhenglian-face-studio/releases/tag/v3.23.0) · 自然精塑版
+## [3.23.0](https://github.com/geekforgeai/zhenglian-face-studio/releases/tag/v3.23.0) · 自然精塑版
 
 首次独立发布。沿用 308 位人物、6 组共 180 张重塑底片和现有玩法，保留旧角色 ID 与存档键。
 

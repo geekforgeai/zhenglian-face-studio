@@ -76,31 +76,6 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     cdp = page.context.new_cdp_session(page)
     page.goto(url, wait_until='domcontentloaded')
-    # The grip must avoid the actual landmark after clamping the image.
-    for person in ('F143', 'F37'):
-        open_face(person)
-        group(2, [])
-        grip = page.locator('#editFineMove')
-        rect = grip.bounding_box()
-        point = (rect['x'] + rect['width']/2, rect['y'] + rect['height']/2)
-        before = page.locator('#editor').bounding_box()
-        send('Start', point)
-        send('Move', (195, 34))
-        send('End')
-        assert grip.bounding_box()['y'] < 90
-        assert page.locator('#editor').bounding_box() == before
-        for index in (18, 19):
-            group(index, ['hairPart'] if person == 'F37' and index == 19 else [])
-            assert page.evaluate("""async index=>{
-              const [top,b,cx,eyes,,,lip]=active.row;
-              const w=(await load(active.sheet)).naturalWidth/2;
-              const c=document.querySelector('#editor'),r=c.getBoundingClientRect();
-              const sy=eyes-(lip-eyes)*(index===18?1.18:1.04);
-              const x=r.x+r.width*(cx-2)/(w-4), y=r.y+r.height*(sy-2)/(b-top-4);
-              return c===document.elementFromPoint(x,y);
-            }""", index), (person,index)
-        grip.tap()
-        assert page.locator('#editFineMove[data-moved]').count()==0
     assert not errors, errors
     page.wait_for_selector('.zoom-edit #editor[data-ready]')
     open_face('M40')
@@ -134,6 +109,8 @@ with sync_playwright() as pw:
     assert page.evaluate('!overlaySide&&!Object.keys(draft).length&&!editStack.length')
     tap('.fineRow:has([data-param=hairLength]) [data-tick="1"]')
     assert page.evaluate('overlaySide&&draft.hairLength===1&&editStack.length===1')
+    tap('.fineRow:has([data-param=hairLength]) [data-tick="-1"]')
+    assert page.evaluate('!draft.hairLength')
     # The grip must avoid the actual landmark after clamping the image.
     for person in ('F143', 'F37'):
         open_face(person)
@@ -159,6 +136,36 @@ with sync_playwright() as pw:
             }""", index), (person,index)
         grip.tap()
         assert page.locator('#editFineMove[data-moved]').count()==0
+    # At 4x a generic shoulder crop misses both a left plait and a fringe.
+    # Verify that actual changed pixels, not only the slider, are in frame.
+    for person in ('F143','F19','F42','F136','F37','F10'):
+        open_face(person)
+        group(18, [])
+        tap('#editTools')
+        page.evaluate("""()=>{
+          for(let i=0;i<6;i++)document.querySelector('#editZoomIn').click();
+        }""")
+        tap('#editTools')
+        visible=page.evaluate("""()=>{
+          editZoom.prepareParam('hairLength');
+          const r=document.querySelector('#editor').getBoundingClientRect();
+          const c=document.createElement('canvas');c.width=c.height=312;
+          const ctx=c.getContext('2d',{willReadFrequently:true});
+          const pixels=n=>{
+            drawPortrait(c,model,overlaySide,{hairLength:n});
+            return ctx.getImageData(0,0,312,312).data;
+          };
+          const a=pixels(-65),b=pixels(65);
+          let changed=0;
+          for(let y=0;y<312;y++)for(let x=0;x<312;x++){
+            const sx=r.left+(x+.5)*r.width/312,sy=r.top+(y+.5)*r.height/312;
+            if(sx<0||sx>=innerWidth||sy<0||sy>=innerHeight)continue;
+            const j=4*(y*312+x);
+            if(Math.abs(a[j]-b[j])+Math.abs(a[j+1]-b[j+1])+Math.abs(a[j+2]-b[j+2])>20)changed++;
+          }
+          return changed;
+        }""")
+        assert visible>60, (person,visible)
     assert not errors, errors
     print('PASS unavailable hair rows, crown drag, restricted axes and side-only ponytail')
     browser.close()
