@@ -87,4 +87,4 @@ python tools/check_challenges.py
 
 自有代码按 [PolyForm Noncommercial 1.0.0](LICENSE) 公开，允许许可范围内的非商业使用、修改和分发。商业用途需另获授权。仓库采用公开源码的协作方式，保留非商业限制。
 
-人物图集、重塑底片及其截图不包含在代码许可中。MediaPipe 等组件遵循各自条款，详见[第三方组件与素材说明](THIRD_PARTY_NOTICES.md)
+人物图集、重塑底片及其截图不包含在代码许可中。MediaPipe 等组件遵循各自条款，详见[第三方组件与素材说明](THIRD_PARTY_NOTICES.md)。
