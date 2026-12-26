@@ -15,7 +15,7 @@ BATCH = """async ids => {
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     const c=document.querySelector('#editor');
     if(c?.dataset.ready!==id)throw new Error('not ready '+id);
-    const [top,bottom,cx,y,half,,lips]=f.row;
+    const [top,bottom,cx,y,half,nose,lips]=f.row;
     const w=(img.naturalWidth>>1)-4,h=bottom-top-4;
     function clear(a,b){
       const r=c.getBoundingClientRect();
@@ -27,7 +27,12 @@ BATCH = """async ids => {
       document.querySelector('[data-zoom-group="'+index+'"]').click();
     }
     const check=(ok,name)=>{if(!ok)failures.push([id,name,innerWidth,innerHeight])};
-    if(innerHeight>innerWidth)check(clear(cx,lips+.49*(lips-y)),'chin');
+    check(clear(cx,lips+.49*(lips-y)),'chin');
+    check(clear(cx,lips),'lips');
+    check(clear(cx,nose),'nose');
+    check([-1,1].every(s=>clear(cx+s*half,y-.31*(lips-y))),'both brows');
+    if(CastingRenderer.isFringe(f))
+      check(clear(cx,y+CastingRenderer.fringeFocus(f)*(lips-y)),'fringe');
     // A transparent header still captures a touch even when its glyph is
     // well above the pupil. Check the default crop, before picking a group.
     const pupils=()=>[-1,1].every(s=>clear(cx+s*half,y));
@@ -163,19 +168,22 @@ def main():
         page.evaluate("()=>{resetAll();close()}")
         failures = []
         cdp = page.context.new_cdp_session(page)
-        for w, h, inset in [(390, 844, 0), (320, 568, 0), (568, 320, 0), (480, 320, 0),
-                            (667, 375, 0), (852, 393, 59)]:
+        for w, h, inset, top, bottom in [
+                (390, 844, 0, 0, 0), (320, 568, 0, 0, 0), (568, 320, 0, 0, 0),
+                (480, 320, 0, 0, 0), (667, 375, 0, 0, 0), (852, 393, 59, 0, 21),
+                (390, 844, 0, 47, 34), (393, 750, 0, 59, 34)]:
             page.set_viewport_size({'width': w, 'height': h})
             cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets': {
-                'left': inset, 'right': inset, 'top': 0, 'bottom': 21 if inset else 0}})
+                'left': inset, 'right': inset, 'top': top, 'bottom': bottom}})
             page.wait_for_timeout(120)
-            sample = ids if w in (390, 568) else [
-                'F143', 'F154', 'F37', 'F19', 'F96', 'F139', 'M38', 'M154', 'M01', 'M40']
+            sample = ids if w in (390, 568) and not top else [
+                'F143', 'F154', 'F37', 'F19', 'F96', 'F139', 'M38', 'M154', 'M01', 'M40',
+                'F17', 'M39', 'F70', 'F142']
             for i in range(0, len(sample), 16):
                 failures += page.evaluate(BATCH, sample[i:i+16])
         assert not errors, errors[:3]
         assert not failures, (len(failures), failures[:14])
-        print('PASS: 308 portrait and landscape faces, eyes, crown, 4x eye switching, 1x and panel restore')
+        print('PASS: 308 portrait and landscape faces, brows, lips, fringe, crown, 4x eye switching and panel restore')
         browser.close()
 
 

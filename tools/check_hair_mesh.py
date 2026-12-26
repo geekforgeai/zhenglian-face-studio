@@ -22,7 +22,7 @@ APIS = r"""return {draw,pick,warm,metrics(side){
   // Keep every iris, the visible brows at the sides and all other controls
   // inside the original guard. check_fringe also verifies rendered pupils.
   const tips={F120:[83,-30],F139:[78,-23],M33:[109,-50],M137:[63,-26]}[face.id];
-  const stats={travel:{},ear:0,neck:0,contour:0,eye:0,vertical:0,shoulder:0};
+  const stats={travel:{},ear:0,neck:0,contour:0,eye:0,vertical:0,shoulder:0,similarity:0,bend:0};
   const mixed={};
   function compare(a,b,key){
     let max=0;
@@ -45,6 +45,12 @@ APIS = r"""return {draw,pick,warm,metrics(side){
         stats.shoulder=Math.max(stats.shoulder,d);
       if(key==='hairPart'&&!side){
         const col=j/6%103,row=Math.floor(j/618);
+        // At maximum sweep, compare consecutive tangents along a hair
+        // part. Normalize by the row spacing to cover every tile size.
+        if(a===base&&row>0&&row<112){
+          const bend=112*Math.abs((b[j+618]-a[j+618])+(b[j-618]-a[j-618])-2*(b[j]-a[j]));
+          stats.bend=Math.max(stats.bend,bend);
+        }
         // Only the four manually verified interior scalp patches may
         // correct the flood fill. Check the original guard everywhere else.
         const patch=['F98','F101','M16','M149'].includes(face.id)&&col>=35&&col<=69&&row>=3&&row<28;
@@ -63,6 +69,20 @@ APIS = r"""return {draw,pick,warm,metrics(side){
     if(hairSide(face,key)===side)stats.travel[key]=d;
     if(key!=='hairPart')mixed[key]=1;
   }
+  // If a lengthening and a raised hairline are the same displacement
+  // with opposite signs, one slider can completely cancel the other.
+  if(!side&&stats.travel.hairLength&&stats.travel.hairLine){
+    const L=project({hairLength:.7}),H=project({hairLine:.7});
+    let ll=0,hh=0,lh=0;
+    for(let j=0;j<base.length;j+=6){
+      for(let i=j;i<j+2;i++){
+        const l=L[i]-base[i],h=H[i]-base[i];
+        ll+=l*l;hh+=h*h;lh+=l*h;
+      }
+    }
+    stats.similarity=Math.abs(lh)/Math.sqrt(ll*hh);
+    if(!(stats.similarity<.9))throw Error('overlapping hair controls '+face.id+' '+stats.similarity);
+  }
   for(const sign of [-1,1]){
     const input=Object.fromEntries(Object.keys(mixed).map(k=>[k,sign]));
     const result=project(input);
@@ -73,7 +93,8 @@ APIS = r"""return {draw,pick,warm,metrics(side){
 }};"""
 CHECK = r"""async all=>{
   const keys=['hairTop','hairPart','hairLength','hairLine','hairVolume','hairBack'];
-  const out={cuts:{},min:{},ear:0,neck:0,contour:0,vertical:0,eye:0,shoulder:0,tested:0};
+  const out={cuts:{},min:{},ear:0,neck:0,contour:0,vertical:0,eye:0,shoulder:0,tested:0,
+             pairs:0,similarity:0,bend:0};
   if(records.length!==308||new Set(records.map(f=>f.id)).size!==308)throw Error('roster');
   const R=window.HairQA;
   const noPart=['F37','M40','M05','F39','M35'];
@@ -89,7 +110,11 @@ CHECK = r"""async all=>{
     const img=await load(f.sheet),args=[img,id.startsWith('F'),f.row],model=R.open(...args,true,f);
     for(const side of [false,true]){
       const stat=model.metrics(side);
-      for(const k of ['ear','neck','eye','contour','vertical','shoulder'])out[k]=Math.max(out[k],stat[k]);
+      if(!side&&stat.travel.hairLength&&stat.travel.hairLine){
+        out.pairs++;
+        out.similarity=Math.max(out.similarity,stat.similarity);
+      }
+      for(const k of ['ear','neck','eye','contour','vertical','shoulder','bend'])out[k]=Math.max(out[k],stat[k]);
       for(const [key,d] of Object.entries(stat.travel)){
         if(!out.min[key]||out.min[key].d>d)out.min[key]={id,d};
         if(!(d>1))throw Error('inert '+id+' '+key+' '+d);
@@ -121,7 +146,7 @@ CHECK = r"""async all=>{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path,
-                        default=ROOT / "dist" / "正脸挺好的-V3.26-极致手感版.html")
+                        default=ROOT / "dist" / "正脸挺好的-V3.27-无感精塑版.html")
     parser.add_argument("--all", action="store_true", help="Sample the mesh of every portrait.")
     args = parser.parse_args()
     source = engine.make(ROOT / "vendor" / "renderer")
@@ -138,8 +163,11 @@ def main():
         result = page.evaluate(CHECK, args.all)
         print(result, flush=True)
         assert result["tested"] == (308 if args.all else 19)
+        if args.all:
+            assert result["pairs"] == 178
         assert max(result[k] for k in ("neck", "ear", "eye")) < .3
         assert max(result[k] for k in ("contour", "vertical")) < .1
+        assert result["bend"] < .7
         assert result["shoulder"] < .01
         browser.close()
 

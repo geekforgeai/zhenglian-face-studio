@@ -63,7 +63,7 @@ MEASURE = """async ids=>{
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("html", nargs="?", type=Path,
-                        default=ROOT / "dist" / "正脸挺好的-V3.26-极致手感版.html")
+                        default=ROOT / "dist" / "正脸挺好的-V3.27-无感精塑版.html")
     parser.add_argument("--all", action="store_true", help="Check every enabled hair slider.")
     parser.add_argument("--software-canvas", action="store_true",
                         help="Force the CPU rasterizer for the 2D scalp mask.")

@@ -25,18 +25,26 @@ function prepareEditorView(face,side){
   const mask=1<<Number(side);
   if((idleViews.get(face)&mask)||document.hidden)return;
   idleViews.set(face,idleViews.get(face)|mask);
-  const queue=()=>window.requestIdleCallback?requestIdleCallback(run):setTimeout(run,20);
+  // A busy page may never get a long idle deadline. Keep progressing in
+  // short slices, including on browsers without requestIdleCallback.
+  const queue=()=>window.requestIdleCallback?requestIdleCallback(run,{timeout:32}):setTimeout(run,0);
+  function nextBatch(){
+    // One row batch per low priority task. On a busy phone, waiting for
+    // a second idle period between every batch can cost several seconds.
+    if(window.scheduler?.postTask)window.scheduler.postTask(run,{priority:'background'});
+    else setTimeout(run,0);
+  }
   function run(deadline){
     if(face!==model||currentView!=='edit'||side!==overlaySide||document.hidden){
       idleViews.set(face,idleViews.get(face)&~mask);
       return;
     }
-    if(gesture||comparing||sliderTouch||editZoom?.busy||frame){queue();return}
+    if(gesture||comparing||sliderTouch||editZoom?.busy||frame){requestAnimationFrame(queue);return}
     // Split the expensive rest mesh into short batches. The synchronous
     // path can claim the partial mesh if a gesture arrives between batches.
     try{
-      const budget=deadline?Math.min(5,deadline.timeRemaining()):4;
-      if(budget<1||!face.warm(side,budget))queue();
+      const budget=deadline&&!deadline.didTimeout?Math.min(6,deadline.timeRemaining()):4;
+      if(budget<1||!face.warm(side,budget))nextBatch();
     }catch{} // The normal draw path handles renderer fallback and retry.
   }
   requestAnimationFrame(queue);
@@ -61,6 +69,8 @@ function editorFailure(){
   $('.hold').classList.remove('on');
   $('.editbody').hidden=true;
   $('.editPane .turn').disabled=true;
+  $('#retryEdit p').textContent='人像未能显示，调整仍保留在这里。';
+  $('#retryEdit button').hidden=false;
   $('#retryEdit').hidden=false;
   editStatus();
 }
@@ -73,12 +83,16 @@ function setPanelList(open){
   toggle.setAttribute('aria-expanded',String(open));
   toggle.textContent=open?'收起':'全部';
   const strip=nav.querySelector('.panels'),selected=strip.querySelector('.active');
+  strip.style.removeProperty('max-height');
   if(open){
     strip.scrollLeft=0;
     // The grid floats over the photo so neither the sliders nor Save move.
     // In short landscape windows, bring its top back inside the scroll area.
-    const top=strip.getBoundingClientRect().top;
-    if(top<6)layer.scrollTop+=top-6;
+    const menu=strip.getBoundingClientRect(),pane=nav.closest('.editPane');
+    const safeBottom=parseFloat(getComputedStyle(pane).paddingBottom);
+    if(menu.top>nav.getBoundingClientRect().top){
+      strip.style.maxHeight=Math.max(44,innerHeight-safeBottom-menu.top)+'px';
+    }else if(menu.top<6)layer.scrollTop+=menu.top-6;
   }
   strip.scrollTop=0;
   if(!open){
@@ -89,10 +103,8 @@ function setPanelList(open){
     strip.scrollLeft=first.offsetLeft-strip.firstElementChild.offsetLeft;
   }
 }
-let panelViewport=window.innerWidth;
 window.addEventListener('resize',()=>{
-  if(panelViewport===window.innerWidth||editZoom?.active)return;
-  panelViewport=window.innerWidth;
+  if(editZoom?.active)return;
   if(currentView==='edit'&&layer.querySelector('.panelNav .active'))setPanelList(false);
 });
 layer.addEventListener('pointerdown',e=>{
@@ -112,6 +124,30 @@ function visibleFrom(key,side){
   // A tied ponytail has no visible ends on the front even though hair
   // length is shared between views for most other cuts.
   return wantsSide(key)?side:sharedKeys.includes(key)||!side;
+}
+// Safari can leave a portrait window only 500 CSS pixels high after
+// toolbars and insets. Reserve vertical swipes for scrolling only when
+// the page can actually scroll, regardless of device model or zoom.
+function observeEditorOverflow(pane){
+  if(!window.ResizeObserver)return;
+  let lastInsets;
+  const observer=new ResizeObserver(()=>{
+    if(!pane.isConnected||pane.classList.contains('zoom-edit')){lastInsets=null;return}
+    const style=getComputedStyle(pane);
+    const insets=[style.paddingTop,style.paddingRight,style.paddingBottom,style.paddingLeft].join();
+    if(lastInsets&&insets!==lastInsets)pauseSculpting();
+    lastInsets=insets;
+    const usable=layer.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+    // Base this decision on the viewport, not content height. Compact
+    // mode itself changes the height and must not trigger an oscillation.
+    pane.classList.toggle('compact-edit',usable<550&&
+      (layer.clientWidth<460||layer.clientWidth<=layer.clientHeight));
+    pane.classList.toggle('scroll-edit',layer.scrollHeight>layer.clientHeight+1);
+  });
+  observer.observe(pane);
+  observer.observe(pane.querySelector('.editbody'));
+  observer.observe(layer);
+  return observer;
 }
 function ordinaryPanel(){
   // Each side shows only controls that can move features on that view.
@@ -222,15 +258,30 @@ function edit(seed,full=false){
     setPanelList(open);
     if(open&&e.detail===0)$('.panels .active').focus();
   };
-  const live=()=>stamp===pending;
+  let attempt=0;
   async function loadEditor(){
-    $('#retryEdit').hidden=true;
+    const id=++attempt,live=()=>stamp===pending&&id===attempt;
+    const retry=$('#retryEdit'),message=retry.querySelector('p'),again=retry.querySelector('button');
+    retry.hidden=again.hidden=true;
     $('.editbody').hidden=false;
     $('.editbody').inert=true;
     $('.editPane .turn').disabled=true;
+    const show=setTimeout(()=>{
+      if(!live())return;
+      $('.editbody').hidden=true;
+      message.textContent='正在加载人像…';
+      retry.hidden=false;
+    },500);
+    const offer=setTimeout(()=>{
+      if(!live())return;
+      message.textContent='加载较慢，可继续等待或重试';
+      again.hidden=false;
+    },5000);
     try{
       const img=await load(f.sheet,live);
-      if(!live())return;
+      if(!live()||!img)return;
+      retry.hidden=true;
+      $('.editbody').hidden=false;
       editZoom.ready(img);
       model=CastingRenderer.open(img,f.id[0]==='F',f.row,true,f);draw();
       if(!model)return;
@@ -240,8 +291,9 @@ function edit(seed,full=false){
       if(!seedEdit)rememberFace(f);
       if(full){full=false;editZoom.enter()}
     }catch{if(live())editorFailure()}
+    finally{clearTimeout(show);clearTimeout(offer)}
   }
-  $('#retryEdit button').onclick=()=>{cache.delete(f.sheet);loadEditor()};
+  $('#retryEdit button').onclick=()=>{cancelSheet(f.sheet);cache.delete(f.sheet);loadEditor()};
   const canvas=$('#editor');
   editZoom=mountEditZoom(canvas,f,release);
   loadEditor();
@@ -316,8 +368,10 @@ function touchRangeStart(t,e){
   const prev=t.input.valueAsNumber,center=left+width*(prev+100)/200;
   // A 44px pick-up zone protects the knob. Even outside it, every drag
   // starts at the existing value. Only a released stationary tap can jump.
-  const tap=Math.abs(e.clientX-center)>22?Math.round(200*(e.clientX-left)/width-100):null;
-  t.drag={x:e.clientX,y:e.clientY,base:prev,width,tap};
+  const onTrack=Math.abs(e.clientY-r.top-r.height/2)<=10&&
+    e.clientX>=left-4&&e.clientX<=left+width+4;
+  const tap=onTrack&&Math.abs(e.clientX-center)>22?Math.round(200*(e.clientX-left)/width-100):null;
+  t.drag={x:e.clientX,y:e.clientY,base:prev,width,tap,time:e.timeStamp};
   e.preventDefault();
   t.input.setPointerCapture(t.id);
 }
@@ -328,9 +382,17 @@ function touchRangeMove(t,e){
   // 2px of jitter, then 2px per tick. Blend into ordinary track travel
   // for larger movements, keeping endpoints reachable even on narrow phones.
   const dx=e.clientX-x,d=Math.abs(dx),fine=Math.max(0,d-2)*.5;
-  if(d>2||Math.abs(e.clientY-t.drag.y)>6)t.drag.tap=null;
-  const f=Math.min(1,Math.max(0,(d-14)/Math.min(52,Math.max(24,width*.35))));
-  const travel=fine+(d*200/width-fine)*f*f*(3-2*f);
+  // Once movement is reported this is a relative gesture, including the
+  // first two dead-zone pixels. Releasing in that zone must never jump.
+  if(e.type==='pointermove'||d>=1||Math.abs(e.clientY-t.drag.y)>=1||
+      e.timeStamp-t.drag.time>280)t.drag.tap=null;
+  // Match micro- and medium-length drags across screens. A short track
+  // only accelerates over the final approach to its physical end stop.
+  const f=Math.min(1,Math.max(0,(d-14)/52));
+  const normal=fine+(d*200/Math.max(132,width)-fine)*f*f*(3-2*f);
+  const end=width/2+14,start=Math.min(40,end-16);
+  const fast=Math.min(1,Math.max(0,(d-start)/(end-start)));
+  const travel=normal+(Math.max(normal,d*200/width)-normal)*fast*fast*(3-2*fast);
   const next=e.type==='pointerup'&&t.drag.tap!==null?t.drag.tap:base+Math.sign(dx)*Math.round(travel);
   const value=Math.max(-100,Math.min(100,next));
   if(value===(draft[t.key]||0))return;
@@ -360,7 +422,7 @@ function mountFineSteps(sliders){
     if(e.cancelable&&e.target.matches('input[data-param]'))e.preventDefault();
   },{passive:false});
   sliders.addEventListener('lostpointercapture',e=>{
-    if(sliderTouch?.drag&&sliderTouch.id===e.pointerId)finishSlider(true);
+    if(sliderTouch?.id===e.pointerId)finishSlider(true);
   });
   sliders.addEventListener('pointerdown',e=>{
     if(fineContact?.pointerId===e.pointerId)fineContact.disarm=disarm;
@@ -427,7 +489,14 @@ function finishSlider(cancel=false){
 }
 layer.addEventListener('pointerdown',e=>{
   if(currentView!=='edit')return;
-  if(e.isPrimary)cancelledRange=null;
+  if(e.isPrimary){cancelledRange=null;interruptedTouch=false}
+  if(e.pointerType==='touch'&&!e.isPrimary&&!editZoom?.active){
+    // The ordinary editor has no camera. Cancel the *whole* stroke on
+    // a second contact, even if it landed on Save, a range or the header.
+    pauseSculpting();
+    interruptedTouch=true;
+    e.preventDefault();e.stopImmediatePropagation();return;
+  }
   // A pinch can start on any control, including a label, a held +/- or
   // a range that has already turned the portrait. Rewind before anchoring
   // the new camera so neither a provisional value nor its angle survives.
@@ -441,6 +510,11 @@ layer.addEventListener('pointerdown',e=>{
       first.disarm?.();
       finishSlider(true);
       editZoom.takeover(first,e);
+      e.preventDefault();e.stopImmediatePropagation();return;
+    }else if(editZoom.busy&&!e.target.closest('#editor,.imagebox')){
+      // A pinch may start on the face and end over a transparent control.
+      // Send this contact to the existing canvas gesture before a +/- fires.
+      editZoom.join(e);
       e.preventDefault();e.stopImmediatePropagation();return;
     }
   }
@@ -466,13 +540,13 @@ function endRangePointer(e){
     if(t.once&&!t.repeating&&e.type==='pointerup')t.once();
     finishSlider(e.type==='pointercancel');
   }
-  if(cancelledRange?.id===e.pointerId)cancelledRange=null;
 }
 window.addEventListener('pointerup',endRangePointer,true);
 window.addEventListener('pointercancel',endRangePointer,true);
 // A second touch must not remove a range while its first contact is down.
+let interruptedTouch=false;
 layer.addEventListener('click',e=>{
-  if(sliderTouch&&e.target!==sliderTouch.input){
+  if((interruptedTouch&&e.detail&&currentView==='edit')||sliderTouch&&e.target!==sliderTouch.input){
     e.preventDefault();e.stopImmediatePropagation();
   }
 },true);
@@ -497,8 +571,7 @@ function resetAll(){
   remember(draft);draft={};commitDraft();sliderPanels();schedule();
 }
 function saveEdit(finishing){
-  finishSlider(true);
-  finishDrag();
+  pauseSculpting();
   if(!finishing&&editProtection.guard(()=>saveEdit(false)))return;
   checkPeerDraft();
   const f=active, source=origin;
@@ -663,9 +736,15 @@ function finishDrag(e){
 }
 function pauseSculpting(){
   if(currentView!=='edit')return;
+  if(gesture||sliderTouch||fineContact||editZoom?.busy||comparing)interruptedTouch=true;
+  fineContact?.disarm?.();
   fineContact=null;
   finishSlider(true);
-  if(editZoom?.active)editZoom.stop();else if(gesture)finishDrag({type:'pointercancel',pointerId:gesture.id});
+  editZoom?.stop();
 }
+window.addEventListener('resize',()=>{
+  if(currentView==='edit'&&!editZoom?.active)pauseSculpting();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseSculpting()});
 window.addEventListener('pagehide',pauseSculpting);
 window.addEventListener('blur',pauseSculpting);

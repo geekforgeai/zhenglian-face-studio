@@ -2,11 +2,11 @@
 
 # 正脸挺好的
 
-**V3.26 · 极致手感版**
+**V3.27 · 无感精塑版**
 
 在两张人像间找出细微差异，或试着只改五官和发型，把同一张脸捏出不同的气质。
 
-[全屏捏脸](https://geekforgeai.github.io/zhenglian-face-studio/?edit=full&v=326)　·　[开始找茬](https://geekforgeai.github.io/zhenglian-face-studio/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
+[全屏捏脸](https://geekforgeai.github.io/zhenglian-face-studio/?edit=full&v=327)　·　[开始找茬](https://geekforgeai.github.io/zhenglian-face-studio/)　·　[下载离线版](https://github.com/geekforgeai/zhenglian-face-studio/releases/latest)　·　[版本记录](CHANGELOG.md)
 
 [![构建与回归测试](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/geekforgeai/zhenglian-face-studio/actions/workflows/ci.yml)
 [![代码许可](https://img.shields.io/badge/code-PolyForm_Noncommercial_1.0.0-783244)](LICENSE)
@@ -32,7 +32,7 @@
 
 <img src="docs/play.png" width="146" alt="扫码直达全屏捏脸" align="right">
 
-- **自由捏脸**　308 位人物，20 组 60 项。单指推拉，双指平移或缩放。点顶部部位名选组，拖动白色横条移动滑块，轻点横条恢复自动避让。
+- **自由捏脸**　308 位人物，20 组 60 项。单指推拉，全屏双指平移或缩放。点顶部部位名选组，拖动白色短柄移动滑块，轻点短柄恢复自动避让。
 - **无尽找茬**　先比对眼角、唇形和脸部轮廓。选错会消耗机会，还可切换单图、每日挑战和真假神颜。
 - **神颜复刻与盲选守擂**　观察正侧脸、还原目标或挑战自己的选择。可在图鉴和作品集中继续创作。
 - **真人体验**　选取自己有权使用的照片，在浏览器内定位和调整。网页版首次使用会按需下载模型。建议使用清晰、正面、单人的照片。
@@ -50,7 +50,7 @@
 | 微调一个参数 | 手指在滑轨上任意位置起拖，都从当前值调整。轻点离圆点较远的轨道，松手时跳到该位置。± 键每次一格。 |
 | 撤销或重做 | 全屏打开「…」点左右弯箭头，普通视图在保存按钮旁。键盘可用 Ctrl / ⌘ + Z，按住 Shift 重做。新修改会清除后续重做记录。 |
 | 看清眼尾 | 在眼睛、眼型或眉形组放大，空间不足时镜头聚焦一只眼。点「看右眼」或「看左眼」换边，双眼保持联动。 |
-| 让开被挡住的部位 | 拖白色横条移动面板，松手时会让开当前部位。轻点横条恢复自动位置。双指平移松手后保留取景。 |
+| 让开被挡住的部位 | 拖白色短柄移动面板，松手时会让开当前部位。空间紧张时短柄移到侧边。轻点短柄恢复自动位置。双指平移松手后保留取景。 |
 | 调整头发 | 在刘海中央贴近发梢处上下拖动。选择发长时，必要时自动切到能看清发束的侧脸。 |
 | 投票选原图 | 真假神颜关卡可以点照片或下方的 A、B 按钮，选完再找差异。猜错不扣找茬机会。 |
 | 核对每日分数 | 今日计分保留每关首次得分，重试过关可继续，重练五关不会覆盖计分。 |
@@ -68,7 +68,8 @@ python tools/check_release.py dist --web
 - `dist/*.html` 是完整游戏，`dist/*.zip` 内含同一个文件。
 - `dist/web/` 是按需加载的静态站点。运行 `python -m http.server 8000 --bind 127.0.0.1 --directory dist/web`，打开 [找茬首页](http://127.0.0.1:8000/) 或 [全屏编辑器](http://127.0.0.1:8000/?edit=full)。
 - 发布时只部署 `dist/web/` 的内容。无需数据库、第三方密钥或其他版本的源码。
-- GitHub Pages 使用 GitHub Actions 作为发布源。推送到 `main` 后，游戏、编辑器和发型三组检查都通过才会部署本次构建的网页。其他分支、标签和拉取请求仅运行测试。
+- 推送到 `main` 后，游戏、编辑器和发型三组检查都通过才会部署到 GitHub Pages。其他分支和拉取请求仅运行测试。
+- 发布与最新版本记录匹配的正式标签（如 `v3.27.0`）时，三组检查通过后，GitHub Actions 会将离线 HTML、ZIP、二维码和校验文件附到 Release。标签不会重复部署网页。
 
 ## 测试与参与
 
@@ -77,6 +78,7 @@ python -m pip install -r requirements-dev.txt
 python -m playwright install chromium
 python tools/smoke.py dist
 python tools/check_gestures.py
+python tools/check_touch_guard.py
 python tools/check_precision_touch.py
 python tools/check_warmup.py
 python tools/check_framing.py
@@ -90,6 +92,7 @@ python tools/check_hair_pixels.py --all
 python tools/check_hair_pixels.py --software-canvas
 python tools/check_challenges.py
 python tools/check_interactions.py
+python tools/check_loading.py
 ```
 
 [工程结构](docs/architecture.md) · [贡献指南](CONTRIBUTING.md) · [安全与隐私](SECURITY.md) · [报告问题](https://github.com/geekforgeai/zhenglian-face-studio/issues/new/choose)

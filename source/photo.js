@@ -9,6 +9,10 @@
   const flat=new Float32Array([0,0,0,0,0,1,1,0,0,1,0,1,0,1,0,0,1,1,1,1,0,1,1,1]);
   const square=new Uint16Array([0,1,2,2,1,3]);
   let renderer,detector,loadId=0,source,raw,points,original,mesh;
+  // The offline file embeds the detector. The web build supplies a loader
+  // that receives a progress callback and cancellation only, never a photo.
+  const createDetector=typeof offlineDetector==='function'?offlineDetector:webDetector;
+  let modelDownload=null;
   let mode='',challenge=null,panels,group=0,values={},before=[],after=[],sliding=null,drag=null;
   let raf=0,showing=false,peeks=0,timer,feedbackTimer,flashTimer,countdown,attempt=0,selected=1,firstScore=null;
   const lookKey=PhotoBeauty.key;
@@ -68,6 +72,7 @@
   function cancelCasting(){
     if(castingJob){
       const job=castingJob;castingJob=null;
+      job.download?.abort();
       clearTimeout(job.timer);job.iterator?.return();detector?.dispose();
     }
     if(casting.open)casting.close();
@@ -191,7 +196,13 @@
       const key=index+':'+(slot??'original');
       let face=portraits.get(key);
       if(!face){
-        detector??=offlineDetector();
+        if(!detector){
+          if(typeof webDetector==='function')job.download=new AbortController();
+          const ready=await createDetector(n=>progress('下载定位模型 · '+n+'%'),job.download);
+          if(!alive())return;
+          job.download=null;
+          detector=ready;
+        }
         face=await PhotoRemake.make(index,source,calibrated||original,detector,alive,progress,slot);
         if(!alive())return;
         detector.dispose();
@@ -507,6 +518,7 @@
   }
   function wipe(){
     ++loadId;clearRetouch();
+    modelDownload?.abort();modelDownload=null;
     cancelAnimationFrame(raf);raf=0;
     clearTimeout(timer);clearTimeout(feedbackTimer);clearTimeout(flashTimer);clearInterval(countdown);
     if(detector)detector.dispose();
@@ -528,8 +540,12 @@
   function waitFor(title,detail,retry=false,manual=false){
     screen('wait');
     put('myWaitTitle',title);put('myWaitInfo',detail);
-    shown('myRetry',retry);shown('myManual',manual);
-    $('myWait').classList.toggle('failed',retry);
+    shown('modelProgress',false);
+    put('myRetry',retry==='detect'?'重试定位':'重新选照片');
+    shown('myRetry',!!retry);shown('myManual',manual);
+    shown('myReplace',retry==='detect');
+    $('myWait').classList.toggle('failed',!!retry);
+    $('myRetry').onclick=retry==='detect'?()=>detectPhoto(raw,++loadId):()=>file.click();
   }
   async function readImage(f){
     if(f.size>35*1024*1024)throw Error('照片超过 35 MB，请缩小后重试');
@@ -577,17 +593,41 @@
     catch(e){if(loadId===ticket)waitFor('无法读取图片',e.message,true);return;}
     if(ticket!==loadId)return;
     raw=input;
+    await detectPhoto(input,ticket);
+  }
+  async function detectPhoto(input,ticket){
     waitFor('正在定位五官','首次使用需要加载本地模型');
     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,30)));
     if(ticket!==loadId)return;
-    let faces;
+    let faces,offerManual;
     try{
-      detector??=offlineDetector();
+      if(!detector){
+        if(typeof webDetector==='function'){
+          modelDownload=new AbortController();
+          offerManual=setTimeout(()=>{if(ticket===loadId)shown('myManual',true)},5000);
+        }
+        const ready=await createDetector(n=>{
+          if(ticket!==loadId)return;
+          put('myWaitTitle','下载定位模型 · '+n+'%');
+          put('myWaitInfo','照片只在本机处理');
+          $('modelProgress').value=n;shown('modelProgress',true);
+        },modelDownload);
+        if(ticket!==loadId)return;
+        detector=ready;
+        clearTimeout(offerManual);modelDownload=null;
+        waitFor('正在定位五官','照片只在本机处理');
+      }
       faces=await detector.detect(input);
     }catch{
-      if(ticket===loadId)waitFor('自动定位不可用','可手动标记，或用新版浏览器打开完整离线版。',true,true);
+      if(ticket===loadId){
+        detector?.dispose();detector=null;
+        waitFor('自动定位不可用','可手动标记，或用新版浏览器打开完整离线版。','detect',true);
+      }
       return;
-    }finally{if(ticket===loadId)detector?.dispose();}
+    }finally{
+      clearTimeout(offerManual);
+      if(ticket===loadId){modelDownload=null;detector?.dispose()}
+    }
     if(ticket!==loadId)return;
     if(faces.length>1)return waitFor('检测到多人','请裁出一张单人正脸照，再试一次。',true);
     if(!faces.length)return waitFor('没找到清晰的正脸','请换一张明亮、无遮挡的近照，也可以手动标记。',true,true);
@@ -595,12 +635,16 @@
     if(invalid(crop.points))return waitFor('请检查脸部位置','建议用正脸近照，请完整保留下巴和两侧脸颊。',true,true);
     prepare(crop,true);
   }
-  $('myManual').onclick=()=>{if(raw)prepare(frame(raw,null),false);};
+  $('myManual').onclick=()=>{
+    if(!raw)return;
+    ++loadId;modelDownload?.abort();modelDownload=null;
+    prepare(frame(raw,null),false);
+  };
   const intro=$('myIntro');
   $('myPick').onclick=()=>intro.showModal();
   $('myCancel').onclick=()=>intro.close();
   $('mySelect').onclick=()=>file.click();
-  for(const id of ['myRetry','myReplace'])$(id).onclick=()=>file.click();
+  $('myReplace').onclick=()=>file.click();
   file.onchange=()=>{const f=file.files[0];if(f){intro.close();choose(f);}};
   $('mySample').onclick=()=>{intro.close();choose();};
   document.addEventListener('keydown',e=>{

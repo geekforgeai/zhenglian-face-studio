@@ -122,7 +122,7 @@
   font-size:16px;font-weight:600;color:#fff;border-radius:40px;
   box-shadow:0 4px 11px #530c2210,inset 0 1px 0 #fff2;
 }
-@media(min-width:701px){
+@media(min-width:701px) and (min-height:601px){
   .editPane .editbody{align-items:center;margin-top:clamp(12px,5dvh,64px)}
   .editPane .panelNav{height:auto}
   .editPane .panelNav .panels{display:flex;flex-wrap:wrap;gap:4px}
@@ -265,7 +265,7 @@
   .copy-shell .copy-note{min-height:clamp(43px,6dvh,59px)}
   .editPane .editor{display:flex;flex-direction:column}
   .editPane .editor .actions{margin-top:auto}
-  .editPane .editbody{display:flex;flex-direction:column;min-height:min(850px,calc(100dvh - var(--cc-head) - env(safe-area-inset-top) - var(--cc-foot)))}
+  .editPane .editbody{display:flex;flex-direction:column;gap:0;min-height:min(850px,calc(100dvh - var(--cc-head) - env(safe-area-inset-top) - var(--cc-foot)))}
   .editPane .imagebox,.editPane .editor{width:100%}
   .editPane .editbody .imagebox{flex:none;margin:0 auto}
   .editPane .editor{flex:1}
@@ -278,20 +278,14 @@
   .copy-shell .copy-picker button{font-size:12px;padding-inline:7px}
 }
 @media(min-width:560px) and (max-height:540px){
-  .editPane,.copy-shell{
+  .copy-shell{
     --cc-head:46px;--cc-row:41px;--cc-tabs:40px;
     --cc-gap:6px;--cc-act:42px;--cc-foot:calc(4px + env(safe-area-inset-bottom));
   }
-  .editPane .editbody{display:grid;grid-template-columns:1fr minmax(280px,1fr);gap:12px;margin-top:0}
-  .editPane .editbody .imagebox{max-width:min(100%,calc(100dvh - 58px));margin:auto}
-  .editPane .editbody .editor{margin:auto;width:100%}
-  .editPane .sliders .fineRow,.copy-shell:not([data-copy-level="入门"]) .copy-row{
+  .copy-shell:not([data-copy-level="入门"]) .copy-row{
     grid-template-columns:54px 34px minmax(0,1fr) 34px 32px;
   }
-  .editPane .panelNav{--columns:3}
-  .editPane .panelNav.expanded .panels{inset:calc(100% + 3px) 0 auto;max-height:calc(100dvh - 118px)}
-  .editPane .fineRow span{font-size:13px}
-  .editPane .fineRow input,.editPane .fineRow [data-tick],.copy-shell .copy-row input,.copy-shell .copy-row button{height:41px;min-height:41px}
+  .copy-shell .copy-row input,.copy-shell .copy-row button{height:41px;min-height:41px}
   .copy-shell .copy-body{grid-template-rows:minmax(248px,1fr)}
   .copy-shell .copy-view{max-height:min(510px,calc(100dvh - 54px))}
   .copy-shell .copy-row{height:41px}
@@ -300,9 +294,57 @@
   .copy-shell .copy-review{padding-bottom:4px}
   .copy-shell .copy-editor .copy-edit{min-height:36px;margin:0}
 }
-@media(min-width:701px) and (max-height:540px){
-  .editPane .panelNav .panels button{
-    flex:1 0 calc((100% + 4px)/7 - 4px);min-width:0;padding-inline:0;font-size:13px;
+/* Landscape uses a single strip and the same popup on both sides of
+   700px. The old desktop tab grid pushed Save under the home indicator. */
+@media(orientation:landscape) and (min-width:460px) and (max-height:600px){
+  .editPane:not(.zoom-edit){
+    --cc-head:46px;--cc-row:clamp(39px,12.8dvh,46px);--cc-tabs:42px;
+    --cc-gap:6px;--cc-act:44px;--cc-foot:calc(5px + env(safe-area-inset-bottom));
+    --edit-room:calc(100dvh - env(safe-area-inset-top) - var(--cc-head) - var(--cc-foot));
+    padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
   }
-  .editPane .editbody{padding:0;align-items:center}
+  .editPane .editbody{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(254px,1fr);
+    gap:8px;align-items:center;margin:0;min-height:var(--edit-room);
+  }
+  .editPane .editbody .imagebox{width:100%;max-width:min(100%,var(--edit-room));margin:auto}
+  .editPane .editbody .editor{margin:auto;width:100%}
+  .editPane .panelNav{--columns:3;gap:5px}
+  .editPane .panelNav .panels button{min-width:0;padding-inline:0;font-size:13px}
+  .editPane .panelNav:not(.expanded) .panels{min-width:0}
+  .editPane .panelNav.expanded .panels{inset:calc(100% + 3px) 0 auto;max-height:calc(var(--edit-room) - var(--cc-tabs) - 6px)}
+  .editPane .sliders .fineRow{grid-template-columns:54px 36px minmax(0,1fr) 36px 32px}
+  .editPane .fineRow span,.editPane .sliders output{font-size:13px}
+  .editPane .fineRow :is(input,[data-tick]){height:var(--cc-row);min-height:0}
+  .editPane .actions{gap:5px;margin-top:var(--cc-gap)}
+  .editPane .actions #reset{padding:0 7px}
+  .editPane .actions [data-action=done]{font-size:14px;padding-inline:2px}
+  @container (max-width:269px){
+    .editPane .editor .actions{--cc-act:40px;gap:4px}
+    .editPane .editor .actions #reset{padding:0 6px}
+    .editPane .editor .actions [data-action=done]{font-size:13px}
+  }
 }
+@media(orientation:landscape) and (min-width:460px) and (max-height:369px){
+  .editPane #editNote{display:none}
+  .editPane .imagebox :is(#switchPerson,.hold){padding-inline:8px;bottom:6px;min-height:38px;font-size:12px}
+  .editPane .imagebox #switchPerson{left:6px}
+  .editPane .imagebox .hold{right:6px}
+}
+@media(orientation:landscape) and (min-width:740px) and (max-height:600px){
+  .editPane .panelNav{--columns:4}
+}
+/* Keep the full slider touch height even with Safari's bars expanded. */
+.editPane.compact-edit:not(.zoom-edit){
+  --cc-head:46px;--cc-row:44px;--cc-gap:5px;--cc-act:44px;--cc-tabs:44px;
+}
+.compact-edit:not(.zoom-edit) #editNote{display:none}
+.compact-edit:not(.zoom-edit) .actions{margin-top:var(--cc-gap)}
+.compact-edit:not(.zoom-edit) .editbody .imagebox{
+  max-width:min(100%,max(190px,calc(100dvh - env(safe-area-inset-top) - var(--cc-foot)
+    - var(--cc-head) - var(--cc-tabs) - 3 * var(--cc-row) - 3 * var(--cc-gap) - var(--cc-act) - 2px)));
+}
+.compact-edit:not(.zoom-edit) .imagebox :is(#switchPerson,.hold){
+  padding-inline:7px;bottom:6px;min-height:38px;font-size:12px;
+}
+.editPane.scroll-edit:not(.zoom-edit) #editor{touch-action:pan-y}

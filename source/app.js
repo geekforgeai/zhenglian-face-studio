@@ -105,34 +105,62 @@ window.addEventListener('storage',e=>{
   previousView(false);
   if(layer.hidden&&membershipAffectsList())renderGallery();else updateStars();
 });
-// The archive contains 109 independent image sheets. Only decode two at a time.
-// Give new votes and editors priority over thumbnails the player has scrolled past.
+// Keep two normal slots and reserve one overflow slot for a visible portrait
+// if both normal slots are held by slow, still-visible thumbnails.
 const waitingSheets=new Map();
+const retrySheets=new Set();
 let activeLoads=0;
+function cancelSheet(n){
+  const job=waitingSheets.get(n);
+  if(!job?.started)return;
+  // Cancel the transfer, not its promise. A hidden game or album may
+  // still need this same sheet when the editor requests a retry.
+  retrySheets.add(n);job.stop();
+}
 function pumpSheets(){
-  while(activeLoads<2){
+  // Reclaim in-flight requests as soon as a search, scroll or navigation
+  // retires the final consumer. A coalesced request keeps every live user.
+  for(const job of waitingSheets.values()){
+    if(!job.live.some(fn=>fn())){
+      if(job.started)job.stop();
+      waitingSheets.delete(job.n);job.resolve(null);
+    }
+  }
+  while(activeLoads<3){
     const candidates=[...waitingSheets.values()].filter(p=>!p.started);
     const job=candidates.find(p=>p.urgent)||candidates[0];
     if(!job)return;
-    if(!job.live.some(fn=>fn())){
-      waitingSheets.delete(job.n);job.resolve(null);continue;
-    }
+    if(activeLoads>=2&&(!job.urgent||![...waitingSheets.values()].some(p=>p.started&&!p.urgent)))return;
     job.started=true;activeLoads++;
-    const img=new Image();img.decoding='async';
+    const img=job.img=new Image();img.decoding='async';
+    img.fetchPriority=job.urgent?'high':'low';
+    const timeout=setTimeout(()=>settle(false),20000);
+    function release(){
+      clearTimeout(timeout);
+      img.onload=img.onerror=null;activeLoads--;
+    }
+    job.stop=()=>{
+      release();img.removeAttribute('src');
+      job.started=false;job.img=null;
+    };
     function settle(ok){
-      img.onload=img.onerror=null;
-      waitingSheets.delete(job.n);activeLoads--;
+      release();waitingSheets.delete(job.n);
       if(ok){
         if(job.live.some(fn=>fn())){
           cache.set(job.n,img);while(cache.size>6)cache.delete(cache.keys().next().value);
         }
         job.resolve(img);
-      }else job.reject(new Error('人像读取失败 '+job.n));
+      }else{
+        img.removeAttribute('src');retrySheets.add(job.n);
+        job.reject(new Error('人像读取失败 '+job.n));
+      }
       pumpSheets();
     }
     img.onload=()=>settle(!!img.naturalWidth);
     img.onerror=()=>settle(false);
-    img.src=document.getElementById(sheets[job.n])?.textContent||'data:,';
+    const src=document.getElementById(sheets[job.n])?.textContent||'data:,';
+    // Do not join a stalled preload again after tapping Retry.
+    img.src=retrySheets.delete(job.n)&&src.startsWith('cards/')?src+'?retry='+Date.now():src;
   }
 }
 function load(n,live=()=>true,urgent=true){
@@ -146,6 +174,7 @@ function load(n,live=()=>true,urgent=true){
     job.promise=new Promise((resolve,reject)=>Object.assign(job,{resolve,reject}));
     waitingSheets.set(n,job);
   }
+  if(urgent&&job.img)job.img.fetchPriority='high';
   job.live.push(live);job.urgent ||= urgent;pumpSheets();
   return job.promise;
 }
@@ -173,7 +202,7 @@ function offlineFailure(el){
   const box=el.closest('.pane');
   if(!box)return;
   const warn=document.createElement('div');
-  warn.className='subtext';warn.textContent='未找到人像，请检查离线网页是否完整。';
+  warn.className='subtext';warn.textContent='未能加载人像，请重试。';
   const retry=document.createElement('button');
   retry.className='primary';retry.textContent='重试';
   retry.onclick=()=>{
@@ -254,6 +283,7 @@ function displayThumb(c,show){
 }
 const visible=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
   for(const entry of entries)displayThumb(entry.target,entry.isIntersecting);
+  pumpSheets();
 },{rootMargin:'200px 0px'});
 let scrollFrame=0;
 function oldBrowserWindow(){
@@ -263,6 +293,7 @@ function oldBrowserWindow(){
     for(const c of grid.querySelectorAll('canvas[data-face]')){
       const r=c.getBoundingClientRect();displayThumb(c,r.bottom>-200&&r.top<innerHeight+200);
     }
+    pumpSheets();
   });
 }
 if(!visible){
@@ -299,6 +330,7 @@ function renderGallery(){
   $('#turn').innerHTML=sideText(gallerySide);
   $('#turn').disabled=!list.length;
   mountCards(grid,gallerySide);
+  if(!list.length)pumpSheets();
 }
 function enter(){
   if(layer.hidden)focusReturn=document.activeElement;
@@ -308,11 +340,12 @@ function enter(){
 function close(){
   followChallenge=null;
   viewBack=null;
-  if(currentView==='edit'){finishSlider(true);finishDrag();editZoom?.dispose();editZoom=null}
+  if(currentView==='edit'){pauseSculpting();editZoom?.dispose();editZoom=null}
   currentView=null;comparing=false;model=null;active=null;pending++;
   layer.hidden=true;layer.innerHTML='';document.body.style.overflow='';$('#gallery').inert=false;$('#studio').inert=false;refreshMeta();
   if(!$('#gallery').hidden&&membershipAffectsList())renderGallery();else updateStars();
   if(focusReturn?.isConnected)focusReturn.focus({preventScroll:true});
+  queueMicrotask(resumeHome);
 }
 function head(title,back='返回'){
   return '<div class="head"><button class="back" data-action="back">'+icon('arrow')+back+'</button><b>'+title+'</b><button class="turn" data-action="side">'+sideText(overlaySide)+'</button></div>';
@@ -334,7 +367,7 @@ function openFace(f,initial=false){
   layer.querySelector('[data-action=next]').setAttribute('aria-label','下一位');
   const c=layer.querySelector('#portrait');
   if(!previewEdit)native(c,f,overlaySide).then(ok=>{if(!ok)offlineFailure(c)});
-  else load(f.sheet).then(img=>{
+  else load(f.sheet,()=>c.isConnected).then(img=>{
     if(!c.isConnected)return;
     CastingRenderer.open(img,f.id[0]==='F',f.row,true,f).draw(c.getContext('2d'),{x:0,y:0,w:624,h:624},overlaySide,saved[f.id]);
     c.dataset.loaded=f.id;

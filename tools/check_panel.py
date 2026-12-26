@@ -149,6 +149,71 @@ def check(page):
             assert page.evaluate("draft.hairLength>0"), (width, a, page.evaluate("draft"))
             touch("Cancel")
 
+    def size(w, h, side=0, top=0, bottom=0):
+        page.set_viewport_size({"width": w, "height": h})
+        session.send("Emulation.setSafeAreaInsetsOverride", {"insets": {
+            "top": top, "bottom": bottom, "left": side, "right": side}})
+        page.wait_for_timeout(105)
+
+    # In the old crop these taps landed on ranges or the side-view button.
+    # Check the actual touch, the angle and the durable draft, not only CSS.
+    for person, viewport, x, y, label in (
+        ("F143", (320, 568), 220, 221, "眉形"),
+        ("F70", (480, 320), 123, 209, "嘴唇"),
+        ("M39", (393, 750, 0, 59, 34), 175, 627, "嘴唇"),
+        ("F17", (568, 320), 62, 42, "眉形"),
+    ):
+        size(*viewport)
+        open_face(person)
+        assert page.evaluate("([x,y])=>document.elementFromPoint(x,y).id==='editor'", [x, y]), person
+        state = "[overlaySide, draft, editStack, readState().edits[active.id]]"
+        before = page.evaluate(state)
+        page.touchscreen.tap(x, y)
+        page.wait_for_timeout(85)
+        after = page.evaluate(state)
+        assert after == before, (person, before, after)
+        assert page.evaluate("pin?.label") == label, person
+
+    # When the space above the eyebrows is tight, keep the grip beside
+    # the tracks. Dropping it on the face must not cover the fringe.
+    size(320, 568)
+    open_face("M154")
+    g = grip.bounding_box()
+    assert g["height"] > g["width"] >= 34
+    x = g["x"] + g["width"] / 2
+    touch("Start", (x, g["y"] + g["height"] / 2))
+    touch("Move", (x, 320))
+    touch("End")
+    page.wait_for_timeout(220)
+    assert page.evaluate("""async()=>{
+      const c=document.querySelector('#editor'),r=c.getBoundingClientRect();
+      const [a,b,cx,e,,,l]=active.row,w=(await load(active.sheet)).naturalWidth/2;
+      const y=e+CastingRenderer.fringeFocus(active)*(l-e);
+      return document.elementFromPoint(r.x+(cx-2)*r.width/(w-4),r.y+(y-2)*r.height/(b-a-4))===c;
+    }""")
+    grip.tap()
+    assert grip.get_attribute("data-moved") is None
+
+    # Keep the chosen detail at 4x, including when the safe area changes
+    # separately from the window and the controls change sides.
+    for group in (17, 18, 19):
+        size(390, 844, 0, 47, 34)
+        open_face("M38")
+        page.locator("#editFineToggle").tap()
+        page.locator(f'[data-zoom-group="{group}"]').tap()
+        page.evaluate("()=>{for(let i=0;i<6;i++)document.querySelector('#editZoomIn').click()}")
+        for viewport in ((390, 844, 0, 47, 34), (844, 390), (844, 390, 47, 0, 21)):
+            size(*viewport)
+            assert page.evaluate("""async group=>{
+              const [t,b,cx,y,,,lip]=active.row,w=(await load(active.sheet)).naturalWidth/2;
+              const c=document.querySelector('#editor'),r=c.getBoundingClientRect();
+              const level=group===17?lip+.49*(lip-y):group===18?y-1.18*(lip-y):
+                y+CastingRenderer.fringeFocus(active)*(lip-y);
+              return Math.abs(r.width-4*Math.min(innerWidth,innerHeight))<1 &&
+                document.elementFromPoint(r.x+(cx-2)*r.width/(w-4),
+                  r.y+(level-2)*r.height/(b-t-4))===c && !Object.keys(draft).length;
+            }""", group), (group, viewport)
+
 
 if __name__ == "__main__":
     url = next((Path(__file__).resolve().parents[1] / "dist").glob("*.html")).as_uri()
@@ -164,4 +229,4 @@ if __name__ == "__main__":
         check(page)
         assert not errors, errors
         browser.close()
-        print("PASS: fringe, panel parking, 4x pan, compact tools and undo / redo")
+        print("PASS: fringe, panel parking, 4x pan and rotation, compact tools and safe touches")

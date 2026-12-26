@@ -11,7 +11,11 @@ URL = next((ROOT / "dist").glob("*.html")).as_uri() + "?edit=full"
 def check(page):
     # Hold the idle queue so a slow or busy CI runner exercises the same race.
     page.add_init_script("""window.jobs=[];
-        window.requestIdleCallback=callback=>window.jobs.push(callback)""")
+        window.requestIdleCallback=callback=>window.jobs.push(callback);
+        window.scheduler.postTask=(callback,options)=>{
+          if (options.priority!=='background') throw Error('Unexpected task priority');
+          window.jobs.push(()=>callback());
+        }""")
     page.goto(URL, wait_until="domcontentloaded")
     page.wait_for_selector(".zoom-edit #editor[data-ready]")
     page.wait_for_function("jobs.length>0")

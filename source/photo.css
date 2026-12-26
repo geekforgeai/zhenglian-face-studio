@@ -9,6 +9,7 @@
 #myWait{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:420px;padding:32px 28px;border-radius:28px;background:white}
 #myWait h2{margin:16px 0 4px;font-size:22px}
 #myWait p{color:#826e67;margin:4px 0 9px}
+#modelProgress{width:min(208px,70vw);height:6px;accent-color:var(--grape);margin:4px 0 8px}
 #myWait button{margin-top:12px;min-height:42px}
 #myManual{color:var(--grape)}
 .myScanner{position:relative;width:86px;height:86px;display:grid;place-items:center;color:var(--grape);background:var(--pale);border-radius:50%}

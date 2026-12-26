@@ -13,6 +13,8 @@ WISPS = {
     "F45": [(170, 113)], "F52": [(163, 111)], "F104": [(237, 100)],
     "F110": [(193, 118), (235, 104)], "F131": [(188, 126)],
     "F142": [(211, 140), (194, 139), (231, 143)],
+    "M06": [(188, 126), (199, 104), (258, 104)],
+    "M54": [(225, 112)], "M154": [(245, 82), (232, 122), (222, 139)],
     "M23": [(168, 89)], "M27": [(207, 111)], "M39": [(223, 91)],
     "M51": [(189, 104)], "M63": [(203, 101)], "M102": [(236, 79)],
     "M112": [(217, 117)], "M134": [(205, 125)], "M140": [(231, 127)],
@@ -40,6 +42,16 @@ PIXELS = r"""async rows=>{
     const [start,end,cx,eyes,half]=face.row;
     const x=t=>Math.round((t-2)*390/((img.naturalWidth>>1)-4));
     const y=Math.round((eyes-2)*390/(end-start-4));
+    if(id==='F147'){
+      const a=draw('hairLength',-90),b=draw('hairLength',90);
+      results.push([id,'plait',count(a,b,270,295,325,362),count(a,b,0,0,266,390)]);
+      continue;
+    }
+    if(id==='M154'){
+      const a=draw('hairLine',-90),b=draw('hairLine',90);
+      results.push([id,'curl',count(a,b,226,64,260,111),count(a,b,0,123,390,390)]);
+      continue;
+    }
     for(const key of ['hairLine',...(id==='M33'||id==='M137'||id==='F33'?['hairLength']:[])]){
       const a=draw(key,-100),b=draw(key,100);
       const countTips=count(a,b,x(cx)-29,edge-8,x(cx)+29,edge+8);
@@ -59,6 +71,9 @@ PIXELS = r"""async rows=>{
       results.push([id,'right',count(a,b,292,269,321,306),count(a,b,306,172,334,224)]);
     }
     if(id==='F37'){
+      const left=draw('hairLength',-100),right=draw('hairLength',100);
+      results.push([id,'underEar',count(left,right,80,224,117,275)+count(left,right,276,224,316,275),
+        count(left,right,120,145,274,315),count(left,right,68,149,114,210)]);
       // Measure the rear and under-ear edge separately. A length change at
       // the back alone used to rotate the lower edge around the earlobe.
       const a=draw('hairLength',-70,true),b=draw('hairLength',70,true);
@@ -114,7 +129,10 @@ def check_touches(page):
 
     for person, side, points in [
         ("F139", True, [(211, 257)]),
+        ("F37", False, [(106, 245), (96, 250), (291, 243)]),
         ("F37", True, [(137, 259), (75, 258)]),
+        ("F147", False, [(278, 310), (295, 366)]),
+        ("F19", False, [(98, 320), (93, 366)]),
         ("F142", False, [(114, 290), (298, 285), (307, 281)]),
         ("M51", True, [(96, 303)]),
         ("F70", True, [(123, 340)]),
@@ -148,12 +166,13 @@ def main():
         page.goto(html.resolve().as_uri() + "?edit=full", wait_until="domcontentloaded")
         page.wait_for_selector(".zoom-edit #editor[data-ready]")
         check_touches(page)
-        for person, key, changed, *protected in page.evaluate(PIXELS, {**TIPS, "F142": 140, "F110": 118}):
+        landmarks = {**TIPS, "F142": 140, "F110": 118, "M154": 82, "F147": 310}
+        for person, key, changed, *protected in page.evaluate(PIXELS, landmarks):
             assert changed > (900 if key == "cheekLock" else 120), (person, key, changed)
             assert not any(protected), (person, key, protected)
         assert not errors, errors[:3]
         browser.close()
-    print("PASS: 24 fringes, original drag points, protected eyes and skin, short layered tips")
+    print("PASS: 27 fringes, original drag points, protected eyes and skin, under-ear tips and plaits")
 
 
 if __name__ == "__main__":

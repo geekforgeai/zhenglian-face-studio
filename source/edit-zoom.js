@@ -2,6 +2,7 @@
 // Mesh picking, edits, comparisons and saves all use the same #editor canvas.
 function mountEditZoom(canvas,face,releaseComparison){
   const pane=canvas.closest('.editPane'),box=canvas.parentElement;
+  const overflowWatch=observeEditorOverflow(pane);
   const header=pane.querySelector('.head'),heading=header.querySelector('b');
   const hold=box.querySelector('.hold'),undo=pane.querySelector('#revert'),redo=pane.querySelector('#redo');
   const actions=undo.parentElement,sliders=pane.querySelector('.sliders');
@@ -47,6 +48,11 @@ function mountEditZoom(canvas,face,releaseComparison){
   backdrop.className='zoomBackdrop';backdrop.hidden=true;
   backdrop.setAttribute('aria-hidden','true');
   box.prepend(backdrop);
+  // The safe area can update a frame after an orientation change, even
+  // when the full-bleed photo rectangle has stopped resizing.
+  const safeFrame=document.createElement('div');
+  safeFrame.className='zoomInsets';
+  box.append(safeFrame);
   const grid=document.createElement('div');
   grid.id='sculptGroups';grid.className='zoomGroups';grid.hidden=true;
   grid.setAttribute('role','group');grid.setAttribute('aria-label','全部捏脸部位');
@@ -73,7 +79,7 @@ function mountEditZoom(canvas,face,releaseComparison){
   const pointers=new Map(),limit=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   let full=false,moving=false,tracking=false,start=null;
   let width=0,height=0,fit=0,size=0,x=0,y=0,part='face',tileWidth=0;
-  let scroll=0,observer,manualScale=0,photo;
+  let scroll=0,observer,manualScale=0,photo,insets='';
   const outlines=[];
   function background({u,v,x:depth,y:level},name,edgeSize){
     // Leave clear studio background available for panning, even when the
@@ -88,7 +94,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     // only to the calibrated lock areas, preserving pan in empty space.
     if(name==='侧发'&&(overlaySide
       ?face.id==='F37'&&CastingRenderer.hairHit(face,depth,level,true)
-      :face.id==='F142'&&CastingRenderer.frontLockHit(face,depth,level)))return false;
+      :(face.id==='F142'||face.id==='F37')&&CastingRenderer.frontLockHit(face,depth,level)))return false;
     if(overlaySide){
       const tx=(face.row[7]-2)/(tileWidth-4),ty=(face.row[8]-2)/(bottom-top-4);
       if(Math.hypot(u-tx,v-ty)*edgeSize<12)return false;
@@ -101,7 +107,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     return true;
   }
   const maxZoom=4;
-  const [lockX,lockY]=CastingRenderer.hairFocus(face,false);
+  const [lockX,lockY,pairedLocks]=CastingRenderer.hairFocus(face,false);
   const cheekLength=CastingRenderer.frontLockHit(face,lockX*184,lockY*184);
   let selected='face',index=0;
   function centerOption(){
@@ -181,11 +187,19 @@ function mountEditZoom(canvas,face,releaseComparison){
     const hit=gesture&&panelIndex===-1?gesture:null;
     sliders.toggleAttribute('data-cheek-locks',part==='face'&&!overlaySide&&cheekLength);
     let top=hit&&height?hit.y>height*(low ? .38 : .62):low;
-    if(!hit&&part==='face'&&height>width&&!overlaySide&&CastingRenderer.isFringe(face)){
+    let sideGrip=false;
+    if(!hit&&part==='face'&&height>width&&!overlaySide){
       const [a,b,,eyes,,,lips]=face.row;
-      const room=(fringeStart(eyes,lips)-2)*height/(b-a-4)-header.offsetHeight-34;
-      sliders.style.setProperty('--fringeRow',Math.max(36,Math.floor((room-8)/3))+'px');
-    }else sliders.style.removeProperty('--fringeRow');
+      const fringe=CastingRenderer.isFringe(face),row=fringe?36:38;
+      const highest=fringe?fringeStart(eyes,lips):eyes-.31*(lips-eyes);
+      const unit=height/(b-a-4),chin=lips+.49*(lips-eyes);
+      const room=(highest-2)*unit-header.offsetHeight-(fringe?8:18);
+      // Recover the strip above the first range on compact displays.
+      // Never compress the three tracks to make room for the handle.
+      sideGrip=room+height-(chin-2)*unit-16 < 3*row+34;
+      sliders.style.setProperty('--overviewRow',Math.max(row,Math.floor((room-(sideGrip?2:34))/3))+'px');
+    }else sliders.style.removeProperty('--overviewRow');
+    sliders.toggleAttribute('data-side-grip',sideGrip);
     // On short phones a resting chin can coincide with the first range.
     // Move controls into forehead space without changing the camera scale.
     if(!hit&&part==='face'&&height>=width&&size&&!sliders.hidden){
@@ -285,7 +299,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     moving=on;
     pan.setAttribute('aria-pressed',String(on));
     pane.classList.toggle('zoom-move',on);
-    help.textContent=on?'拖动画面 · 再点移动键继续捏脸':'拖动横条移面板 · 轻点横条复位';
+    help.textContent=on?'拖动画面 · 再点移动键继续捏脸':'拖动白条移面板 · 轻点白条复位';
   }
   function render(left,top,edge){
     size=limit(edge,fit,fit*maxZoom);
@@ -352,15 +366,21 @@ function mountEditZoom(canvas,face,releaseComparison){
     if(typeof focus==='object')protect([focus.u*w+2,focus.v*h+2],30);
     const k=typeof focus==='string'?focus:selected;
     if(k==='face'){
-      for(const name of ['chin','lips','nose'])protect(points[name],12);
+      // A control can be visually clear of the face while its invisible
+      // touch rectangle still edits the chin when the player taps a brow.
+      for(const name of ['chin','lips','nose'])protect(points[name],12,32);
       if(cheekLength&&!overlaySide){
         // Jaw-length hair can fall exactly underneath a non-interactive
         // row label. Reserve both ends without disabling pinch on labels.
         const [a,b]=points.ends;
-        for(const end of [a,2*cx-a])protect([end,b],12,8);
+        protect([a,b],12,8);
+        if(pairedLocks)protect([2*cx-a,b],12,8);
       }
       if(overlaySide)protect(points.eyes,12);
       else if(CastingRenderer.isFringe(face)){
+        // Even when there is no room for the full margin, keep the tip
+        // itself exposed after the user releases a manually moved panel.
+        protect(points.hairline,3,8);
         protect(points.hairline,18);
         protect([cx,fringeStart(eyes,lips)],6);
       }
@@ -376,6 +396,7 @@ function mountEditZoom(canvas,face,releaseComparison){
       // magnified eye. The first fine step must not reframe the picture.
       const pad=layout.manual&&oneEye?56:height<=340?16:18;
       for(const sign of [-1,1]){
+        if(k==='face')protect([cx+sign*half,points.brows[1]],16,32);
         // When a pan exposes both eyes, give the selected pupil priority
         // while keeping the other eye available wherever space permits.
         const activeEye=!oneEye||eye===sign;
@@ -410,12 +431,13 @@ function mountEditZoom(canvas,face,releaseComparison){
     let edge=span?limit(fit*w/(span*half),Math.max(fill*1.12,fit*2.05),fit*maxZoom):fill;
     let centerY=(py-2)/h;
     if(k==='face'&&width>height){
-      const eyeY=(overlaySide?ty-.55*u:eyes)-2;
+      const browY=(!overlaySide&&CastingRenderer.isFringe(face)
+        ?Math.min(points.brows[1],points.hairline[1]):points.brows[1])-2;
       const chinY=points.chin[1]-2;
-      // Prefer edge-to-edge. On extra wide displays use the blurred
-      // continuation rather than cropping out the eyes or chin.
-      edge=Math.min(fill,.84*height*h/(chinY-eyeY));
-      centerY=(eyeY+chinY)/(2*h)-.054*height/edge;
+      // Cover the viewport whenever both brows and the chin fit. On
+      // short landscape screens park the toolbar away from the brows.
+      edge=Math.min(fill,(height-32)*h/(chinY-browY));
+      centerY=(browY+chinY)/(2*h);
     }
     let centerX=(px-2)/w;
     // The tip of a profile can otherwise fall beyond the right screen edge.
@@ -449,7 +471,7 @@ function mountEditZoom(canvas,face,releaseComparison){
         // Leave enough clear space for the eye and lip hit targets too.
         const inset=Math.min(width*.25,Math.max(58,free*.48));
         aimX=left?b.l-inset:b.r+inset;
-        if(cheekLength&&k==='face'&&!overlaySide&&left&&!layout.manual){
+        if(cheekLength&&pairedLocks&&k==='face'&&!overlaySide&&left&&!layout.manual){
           // At the narrowest widths, retain a touchable part of the
           // near-side lock while keeping the far eye out of the panel.
           const lockWidth=(points.ends[0]-cx)*edge/w;
@@ -472,12 +494,14 @@ function mountEditZoom(canvas,face,releaseComparison){
       // Short portraits sometimes leave less than a row between the eyes
       // and the tools. Move the photograph down within the neck margin
       // without changing magnification or reducing the slider hit areas.
-      const eyeY=((overlaySide?ty-.55*u:eyes)-2)*edge/h;
+      const browY=(points.brows[1]-2)*edge/h;
       const chinY=(points.chin[1]-2)*edge/h;
       if(chinY>b.maxY-12){
-        const clearY=!overlaySide&&CastingRenderer.isFringe(face)
-          ?(fringeStart(eyes,eyes+u)-2)*edge/h-8:eyeY-21;
-        portraitInset=Math.max(0,Math.min(height-22-chinY,b.top+b.h-clearY));
+        let clearY=browY-18;
+        if(!overlaySide&&CastingRenderer.isFringe(face))
+          clearY=Math.min(clearY,(fringeStart(eyes,eyes+u)-2)*edge/h-8);
+        const available=height-chinY;
+        portraitInset=Math.max(0,Math.min(available-16,b.top+b.h-clearY));
         aimY=edge*centerY+portraitInset;
       }
     }
@@ -499,16 +523,25 @@ function mountEditZoom(canvas,face,releaseComparison){
   function measure(){
     if(!full||!pane.isConnected)return;
     const r=box.getBoundingClientRect();
-    if(!r.width||!r.height||width===r.width&&height===r.height)return;
+    const areas=[safeFrame.offsetLeft,safeFrame.offsetTop,
+      safeFrame.offsetWidth,safeFrame.offsetHeight].join();
+    if(!r.width||!r.height||width===r.width&&height===r.height&&insets===areas)return;
+    insets=areas;
     stop();
+    const rotate=width>0&&(width>height)!==(r.width>r.height);
     const cx=(width/2-x)/size,cy=(height/2-y)/size,zoom=size/fit;
     width=r.width;height=r.height;fit=Math.min(width,height);
     canvas.style.width=canvas.style.height=fit+'px';
     placeControls();
-    if(part)frame(part);
+    if(part&&manualScale&&part!=='face'){
+      size=zoom*fit;frame(part,true,false,true);
+    }else if(part)frame(part);
     else{
       render(width/2-cx*fit*zoom,height/2-cy*fit*zoom,fit*zoom);
-      if(eyeRegion(selected))frame(selected,true);
+      // A manual zoom forgets the preset crop, but not the target.
+      // Reproject that target into the new free area after rotation.
+      if(rotate&&focus!=='face')frame(focus,true,false,true);
+      else if(eyeRegion(selected))frame(selected,true);
       settle();
     }
   }
@@ -538,7 +571,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     if(on){
       layer.scrollTop=0;measure();
       if(window.ResizeObserver){
-        observer??=new ResizeObserver(measure);observer.observe(box);
+        observer??=new ResizeObserver(measure);observer.observe(box);observer.observe(safeFrame);
       }
     }else{
       sliderPanels();layer.scrollTop=scroll;
@@ -572,10 +605,17 @@ function mountEditZoom(canvas,face,releaseComparison){
     }
     settle();
   }
-  function zoom(ratio,ax=width/2,ay=height/2){
+  function zoom(ratio,ax,ay){
     if(!full||pointers.size||comparing)return;
     const edge=limit(ratio*size,fit,fit*maxZoom);
     part=null;manualScale=edge/fit;
+    // +/- has no finger anchor. Enlarge around the selected feature,
+    // including a crown or chin far from the centre. A wheel or pinch
+    // already supplies its own intended centre; preserve that gesture.
+    if(ax===undefined&&focus!=='face'&&!eyeRegion(selected)){
+      size=edge;frame(focus,true,false,true);return;
+    }
+    ax??=width/2;ay??=height/2;
     render(ax-(ax-x)*edge/size,ay-(ay-y)*edge/size,edge);
     afterZoom();
   }
@@ -604,9 +644,15 @@ function mountEditZoom(canvas,face,releaseComparison){
   box.onpointerdown=e=>{
     if(full&&e.target===box)begin(e,true);
   };
+  // Pointer-up can reframe the portrait and uncover a button at the
+  // original touch position. Do not let the browser synthesize a second
+  // click there after the canvas has already handled the tap.
+  box.addEventListener('touchend',e=>{
+    if(full&&e.cancelable&&(e.target===canvas||e.target===box))e.preventDefault();
+  },{passive:false});
   canvas.onpointerdown=e=>full?begin(e,false):grab(e);
   function begin(e,margin){
-    if(e.button!==0||comparing||sliderStart||sliderTouch||!model)return;
+    if(pointers.has(e.pointerId)||e.button!==0||comparing||sliderStart||sliderTouch||!model)return;
     if(!grid.hidden){menu(false);return}
     if(!pointers.size)motionSize=size;
     menu(false);pointers.set(e.pointerId,coords(e));pane.classList.add('canvas-touch');
@@ -665,6 +711,7 @@ function mountEditZoom(canvas,face,releaseComparison){
   return {
     ready(img){photo=img;tileWidth=img.naturalWidth>>1},
     background,
+    join(e){if(full&&pointers.size)begin(e,true)},
     takeover(a,b){
       if(!full||comparing||pointers.size)return false;
       layout.cancel();menu(false);tracking=true;motionSize=size;
@@ -707,7 +754,7 @@ function mountEditZoom(canvas,face,releaseComparison){
     },
     enter(){toggle(true,false)},
     exit(){toggle(false)},
-    dispose(){stop();observer?.disconnect()}
+    dispose(){stop();observer?.disconnect();overflowWatch?.disconnect()}
   };
 }
 let editZoom=null;

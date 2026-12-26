@@ -63,16 +63,19 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     // participates in layout, so pointermove only writes a pair of styles.
     const s=getComputedStyle(header);
     const left=parseFloat(s.paddingLeft)||0,right=parseFloat(s.paddingRight)||0;
-    const top=header.offsetHeight+34;
+    const side=sliders.hasAttribute('data-side-grip');
+    const top=header.offsetHeight+(side?2:34);
     const bottom=parseFloat(getComputedStyle(grip).scrollMarginBottom)||12;
     const w=sliders.offsetWidth,h=sliders.offsetHeight;
     const x=sliders.offsetLeft,y=sliders.offsetTop;
-    const maxX=Math.max(left,pane.clientWidth-right-w);
+    const maxX=Math.max(left,pane.clientWidth-right-w-(side?34:0));
     const maxY=Math.max(top,pane.clientHeight-bottom-h);
-    box={x,y,w,h,left,right,top,maxX,maxY,dx:maxX-left,dy:maxY-top};
+    box={x,y,w,h,left,right,top,maxX,maxY,dx:maxX-left,dy:maxY-top,side};
+    grip.toggleAttribute('data-side',side);
     move(manual);
   }
   function overlaps(l,t,offset,[x,y,pad=20]){
+    if(box.side)return y>t-pad&&y<t+box.h+pad&&x>l-pad&&x<l+box.w+34+pad;
     if(y>=t+box.h+pad||y<=t-34-pad||x<=l-pad||x>=l+box.w+pad)return false;
     // The handle occupies only a small part of the row above the panel.
     return y>t-pad||Math.abs(x-l-box.w/2-offset)<38+pad||
@@ -87,7 +90,8 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
     b.pos=pos;b.offset=offset;
     sliders.style.transform=pos?'translate3d('+(b.l-b.x)+'px,'+(b.t-b.y)+'px,0)':'';
     swap.style.transform='translate3d('+b.l+'px,'+(b.t-34)+'px,0)';
-    grip.style.transform='translate3d('+(b.l+b.w/2-38+offset)+'px,'+(b.t-34)+'px,0)';
+    const gx=b.side?b.r:b.l+b.w/2-38+offset,gy=b.side?b.t+b.h/2-38:b.t-34;
+    grip.style.transform='translate3d('+gx+'px,'+gy+'px,0)';
     grip.toggleAttribute('data-moved',!!manual);
   }
   function cancel(){
@@ -174,7 +178,7 @@ function mountFineLayout(pane,sliders,blocked,reset,settle){
       }
       for(const [x,y] of candidates){
         const l=Math.round(b.left+x*b.dx),t=Math.round(b.top+y*b.dy);
-        for(const offset of swap.hidden?[0,shift,-shift]:[0,shift]){
+        for(const offset of b.side?[0]:swap.hidden?[0,shift,-shift]:[0,shift]){
           const hits=cost(l,t,offset);
           if(hits>=best)continue;
           best=hits;

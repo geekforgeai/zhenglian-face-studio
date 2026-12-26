@@ -17,7 +17,7 @@
   .editPane .editor .actions [data-action=done]{padding-inline:2px;font-size:14px}
 }
 .editPane .panels button.active{background:var(--wine);color:#fff}
-@media(max-width:700px){
+@media(max-width:700px),(orientation:landscape) and (max-height:600px){
   .editPane .panelNav{
     --columns:4;
     position:relative;
@@ -27,7 +27,7 @@
     gap:8px;
     height:49px;
   }
-  .editPane .panelNav .panels{padding:2px 0}
+  .editPane .panelNav .panels{padding:2px 0;flex-wrap:nowrap}
   .editPane .panelNav .panels button{
     flex:0 0 calc((100% + 6px)/var(--columns) - 6px);
     min-width:max-content;

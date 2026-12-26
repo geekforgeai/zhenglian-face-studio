@@ -27,6 +27,15 @@ function goHome(){
   visible?.disconnect();grid.replaceChildren();
   $('#gallery').hidden=true;$('#studio').hidden=false;$('#up').hidden=true;
   window.scrollTo(0,0);refreshMeta();updateStars();
+  queueMicrotask(resumeHome);
+}
+// Returning from the chooser can synchronously open another editor. Deal
+// the first puzzle only once the player can actually see the home screen.
+function resumeHome(){
+  pumpSheets();
+  if(!deferHome||!layer.hidden||!challenge.hidden||$('#studio').hidden)return;
+  deferHome=false;
+  showRound();
 }
 function openEditor(f,seed,full=false){
   if(!layer.hidden)close();
@@ -59,6 +68,7 @@ function endGame(){
   $('#gallery').inert=$('#studio').inert=!layer.hidden;
   document.body.style.overflow=layer.hidden?'':'hidden';refreshMeta();updateStars();
   if(gameFocus?.isConnected)gameFocus.focus({preventScroll:true});
+  queueMicrotask(resumeHome);
 }
 // Home puzzles and full-screen challenges share the renderer, scoring and
 // per-tier face allocation. Only full-screen games take over the navigation.
@@ -276,9 +286,15 @@ document.addEventListener('keydown',e=>{
   else if(layer.hidden&&!$('#gallery').hidden)goHome();
 },true);
 $('#insightNav').insertAdjacentHTML('beforebegin',MysteryDay.card());
-previousView();restoreTab();showRound();makeTiles();calmUI.mount();
+const entryHash=location.hash.toLowerCase();
+const directEdit=!requestedSpot&&new URLSearchParams(location.search).get('edit')==='full'&&
+  entryHash!=='#revenge'&&entryHash!=='#copy-f78';
+let deferHome=directEdit;
+previousView();restoreTab();
+if(!deferHome)showRound();
+makeTiles();calmUI.mount();
 if(requestedSpot==='daily')MysteryDay.open();
 if(requestedSpot==='menu')calmUI.open();
-if(location.hash.toLowerCase()==='#revenge')insights.preview();
-else if(location.hash.toLowerCase()==='#copy-f78')launch('copy',faces.F78);
-else if(!requestedSpot&&new URLSearchParams(location.search).get('edit')==='full')navActions.free(true);
+if(entryHash==='#revenge')insights.preview();
+else if(entryHash==='#copy-f78')launch('copy',faces.F78);
+else if(directEdit)navActions.free(true);

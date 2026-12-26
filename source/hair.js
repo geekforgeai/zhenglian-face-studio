@@ -54,10 +54,12 @@ const wisps={
   F110:[-122,-104,-35,-95,52,-125,149,-92],
   F131:[-82,-120,-46,-94,24,-110,103,-96],
   F142:[-136,-90,-48,-96,37,-89,135,-92],
+  M06:[-137,-96,-49,-110,-16,-79,11,-105,54,-146,86,-83,137,-88],
   M23:[-143,-88,0,-80,71,-127],
   M27:[-72,-113,0,-87,116,-79],
   M39:[-129,-96,-45,-103,0,-151,51,-93,120,-94],
   M51:[-123,-95,-39,-81,34,-95],
+  M54:[19,-94,54,-118,101,-85,136,-91],
   M63:[-135,-89,-6,-81,125,-100],
   M102:[-67,-125,-32,-91,130,-85],
   M112:[-92,-111,-17,-89,120,-85],
@@ -75,6 +77,18 @@ function fringeEdge(path,x){
   }
   return path[path.length-1];
 }
+// A narrow falling curl needs a centreline, not a rectangular hit zone
+// across the brow. In these paths the first coordinate is Y and the
+// second X. The last few pixels select the strand but stay pinned so a
+// downward pull can't bend a visible brow or push a curl into the eye.
+const curlPaths={
+  M06:[-99,-58,-65,-53,-46,-34,-38,-16],
+  M54:[-165,76,-123,61,-86,39,-68,21],
+  M154:[-169,41,-126,53,-91,49,-58,31,-33,16]
+};
+function curlHit(path,x,y){
+  return y>=path[0]&&y<=path[path.length-2]+6&&Math.abs(x-fringeEdge(path,y))<15;
+}
 // F139 has a second, cheek-length lock in front of the ear. The existing
 // long-hair field moves the back layer only. Values in profile Z,Y units.
 const cheekLocks={F139:[143,190,78,57]};
@@ -87,7 +101,7 @@ const plaitSide={F19:-1,F29:1,F42:-1,F101:1,F136:-1,F147:1};
 // Calibrated once by comparing both signs on each rendered angle, so there
 // is no extra decoding, canvas readback or camera switching during a drag.
 const rearEnds=new Set((
-  'F12 F21 F23 F36 F37 F73 F82 F96 F119 F124 F135 F137 F149 '+
+  'F12 F21 F23 F36 F73 F82 F96 F119 F124 F135 F137 F149 '+
   'M25 M38 M41 M51 M55 M109 M116 M125 M130 M142 M144 M148'
 ).split(' '));
 const hairKeys = ['hairLength','hairVolume','hairTop','hairPart','hairLine','hairBack'];
@@ -98,28 +112,38 @@ function hairKind(face) {
   return cutProfiles[cutFor(face)][0];
 }
 function isFringe(face) {
-  return !!(fringes[face?.id]||wisps[face?.id]);
+  return !!(fringes[face?.id]||wisps[face?.id]||curlPaths[face?.id]);
 }
 function fringeFocus(face) {
   const cut=fringes[face?.id];
   const path=wisps[face?.id];
-  return cut?cut[0]/184:path?fringeEdge(path,0)/184:-1.04;
+  if(cut)return cut[0]/184;
+  if(path)return fringeEdge(path,0)/184;
+  return curlPaths[face?.id]?-.64:-1.04;
 }
 // Calibrated silhouette of jaw-length and flared ends. Coordinates are in
 // frontal mesh space [inner X, outer X, tip Y, travel]. Above the ends the
 // visible jaw flares outwards, so the lower bound follows that contour.
 const frontLocks={
-  F27:[153,249,248,31], F45:[153,239,307,29], F59:[155,240,216,31],
+  F27:[153,249,248,31], F37:[148,230,158,18], F45:[153,239,307,29],
+  F59:[155,240,216,31],
   F70:[155,344,255,34], F92:[154,272,253,30], F98:[160,295,254,31],
   F111:[157,269,226,27], F125:[154,239,239,30], F142:[152,276,216,27],
   F146:[157,314,263,31]
 };
 function jawEdge(lock,y){
+  if(lock===frontLocks.F37)return lock[0]+12*smooth((149-y)/42);
   return lock[0]+32*smooth((231-y)/94);
 }
 function frontLockHit(face,x,y){
+  const plait=plaitSide[face?.id];
+  if(plait){
+    const d=x*plait;
+    return y>145&&y<395&&d>141+39*smooth((248-y)/103)&&d<244;
+  }
   const lock=frontLocks[face?.id];
   if(!lock)return false;
+  if(lock===frontLocks.F37&&y<115)return false;
   const [,outer,end]=lock;
   const distance=Math.abs(x);
   return distance>jawEdge(lock,y)&&distance<outer-19&&y>end-67&&y<end+10;
@@ -147,6 +171,8 @@ function hairHit(face,x,y,side) {
     const [z,level,rx,ry]=lock;
     return Math.abs(370-x-z)<rx && Math.abs(y-level)<ry;
   }
+  const curl=curlPaths[face?.id];
+  if(curl&&curlHit(curl,x,y))return true;
   const path=wisps[face?.id];
   if(path)return x>=path[0]&&x<=path[path.length-2]&&
     y>=-169&&y<=Math.min(-72,fringeEdge(path,x)+14);
@@ -248,9 +274,14 @@ function sculptHair(p,side,x,y,z,add,edge) {
     if(!side && !disabled.hairPart){
       // Distance to the edge attenuates motion smoothly even in the
       // hand-calibrated patches. Do not use the forehead fallback here.
-      const rootFade=p.cut.patch?smooth((edge-4)/7):inside;
-      const roots=rootFade*smooth((164-X)/116)*smooth((-y-115)/74)*smooth((y+365)/104);
-      if(roots)add('hairPart',part*roots,0,0);
+      // Spread the bend along the sweep, stopping inside the silhouette.
+      // On a straight part or a single falling curl the root must travel
+      // less than on fluffy hair, or the ends form a hook at full travel.
+      const rootFade=smooth((edge-4)/(id==='F101'?8:p.cut.patch?11:14));
+      const straight=kind==='long'||id==='M16'||id==='F98';
+      const sweep=id==='M154' ? .59 : straight ? .78 : .92;
+      const roots=rootFade*smooth((164-X)/122)*smooth((-y-110)/122)*gauss((y+225)/168);
+      if(roots)add('hairPart',part*sweep*roots,0,0);
     }
     // Profile and uncovered foreheads retain their usual hairline.
     const temple=side?smooth((275-z)/129):smooth((X-34)/109);
@@ -261,15 +292,23 @@ function sculptHair(p,side,x,y,z,add,edge) {
     if(line&&!path&&(side||!fringe))add('hairLine',side||fringe?0:sign*16*temple*line,
       -travel*line*(fringe?1:.65+.48*temple),side?-9*line:0);
   }
+  if(!side&&id==='M154'&&y> -181&&y< -73){
+    const curl=gauss((x-fringeEdge(curlPaths[id],y))/34)*
+      smooth((y+181)/61)*smooth((-y-73)/44);
+    if(curl>.001)add('hairLine',4*curl,-23*curl,0);
+  }
   if(path&&y< -73){
     const span=smooth((x-path[0]+22)/42)*smooth((path[path.length-2]+22-x)/42);
     if(span){
       const tip=fringeEdge(path,x);
       const line=span*gauss((y-tip+12)/56)*smooth((-73-y)/32);
-      if(line>.001){
-        add('hairLine',0,-24*line,0);
-        if(short&&!ends)add('hairLength',0,(id==='M149'?22:14)*line,0);
-      }
+      if(short&&!ends){
+        // Anchor the hairline above the tips. Translating the same edge in
+        // opposite directions used to make a length + line edit disappear.
+        const base=span*gauss((y-tip+78)/58)*forehead;
+        if(base+line>.001)add('hairLine',0,-20*base-8*line,0);
+        if(line>.001)add('hairLength',4*line*x/132,(id==='M149'?22:16)*line,0);
+      }else if(line>.001)add('hairLine',0,-24*line,0);
     }
   }
   if(fringe&&!side&&y< -23){
@@ -277,12 +316,13 @@ function sculptHair(p,side,x,y,z,add,edge) {
     // Taper to zero in the space between the photographed tips and eyes.
     // Keep movement strongest just above the tips for a natural pull.
     const fall=Math.min(39,-end-23);
-    const line=gauss((y-end+6)/43)*smooth((end+fall-y)/(fall+5))*
-      smooth((radius-X)/(radius*.44));
-    if(line){
-      add('hairLine',0,-travel*line,0);
-      if(short)add('hairLength',0,travel*.45*line,0);
-    }
+    const span=smooth((radius-X)/(radius*.44));
+    const line=gauss((y-end+6)/43)*smooth((end+fall-y)/(fall+5))*span;
+    if(short){
+      const base=span*gauss((y-end+74)/59)*forehead;
+      if(base+line>.001)add('hairLine',0,-travel*(.72*base+.62*line),0);
+      if(line)add('hairLength',4*x/radius*line,travel*.48*line,0);
+    }else if(line)add('hairLine',0,-travel*line,0);
   }
   // Protect the ear, jaw and nape even for loose hair over the shoulders.
   // Outside the guided portrait area all fields return smoothly to zero.
@@ -292,9 +332,10 @@ function sculptHair(p,side,x,y,z,add,edge) {
     // Carry the whole lower edge at a similar speed. A bell centred on the
     // back of a bob would leave the cut slanted, particularly below an ear.
     const [lo,hi,end,travel]=ends;
+    const underEar=ends===frontLocks.F37;
     const rim=side?smooth((z-lo)/49)*smooth((hi-z)/(id==='F70'?19:32)):
-      smooth((X-jawEdge(ends,y))/29)*smooth((hi-X)/42);
-    const earFade=smooth((y-(side?119:117))/55);
+      smooth((X-jawEdge(ends,y))/(underEar?24:29))*smooth((hi-X)/42);
+    const earFade=underEar?smooth((y-110)/43):smooth((y-(side?119:117))/55);
     const tail=rim*earFade*gauss((y-end)/108)*smooth((end+68-y)/55);
     if(tail>.001)add('hairLength',0,travel*tail,0);
   }
@@ -316,8 +357,10 @@ function sculptHair(p,side,x,y,z,add,edge) {
     }
     if(tied&&!side){
       if(!plait||sign===plait){
-        const strand=guard*gauss((X-190)/68)*smooth((X-153)/35);
-        const tail=strand*gauss((y-215)/92)*smooth((y-66)/114)*smooth((289-y)/74);
+        const strand=guard*gauss((X-190)/68)*smooth((X-152)/(plait?23:35));
+        const fall=plait?gauss((y-245)/136)*smooth((393-y)/101):
+          gauss((y-215)/92)*smooth((289-y)/74);
+        const tail=strand*fall*smooth((y-66)/114);
         if(tail)add('hairLength',-sign*6*tail,29*tail,0);
       }
     }else if(!ends&&(length||tied)){

@@ -10,7 +10,7 @@
 | `source/engine.py`、`engine_adapter.js` | 组装几何内核，关联图集、网格和渲染器 |
 | `source/hair.js`、`linkage.js` | 发型规则、局部位移与同组联动 |
 | `source/spot.js`、`stages.js`、`copy.js`、`blind.js` | 找茬、关卡、复刻和盲选 |
-| `source/photo*.js`、`photo.html` | 选图、浏览器内定位、调整与重塑 |
+| `source/photo*.js`、`photo.html`、`web-model.js` | 选图、浏览器内定位、调整与重塑。仅网页构建加入按需下载和重试代码 |
 | `assets/sheets/`、`portraits/`、`vendor/` | 正侧面图集、重塑底片、几何内核及定位组件 |
 
 ## 关键约定

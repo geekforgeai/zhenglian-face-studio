@@ -43,6 +43,7 @@ jobs:
         if: matrix.suite == 'editor'
         run: |
           python tools/check_gestures.py
+          python tools/check_touch_guard.py
           python tools/check_precision_touch.py
           python tools/check_warmup.py
           python tools/check_framing.py
@@ -62,6 +63,7 @@ jobs:
           python tools/check_linkage.py
           python tools/check_challenges.py
           python tools/check_interactions.py
+          python tools/check_loading.py
       - name: Package the tested web build
         if: matrix.suite == 'game' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -87,3 +89,32 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Prepare verified offline downloads for the version tag
+        run: |
+          python source/build.py --output-dir dist
+          python tools/check_release.py dist
+          python tools/prepare_release.py "$GITHUB_REF_NAME"
+      - name: Publish versioned downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "$(cat dist/title.txt)" --notes-file dist/notes.md \
+            "dist/release/zhenglian-$version.html" "dist/release/zhenglian-$version.zip" \
+            "dist/release/play-$version.png" dist/release/SHA256SUMS.txt

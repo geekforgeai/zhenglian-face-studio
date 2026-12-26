@@ -39,6 +39,10 @@
   position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;
   filter:blur(18px) brightness(.72);pointer-events:none
 }
+.zoomInsets{
+  position:absolute;inset:var(--zt) var(--zr) var(--zb) var(--zl);
+  visibility:hidden;pointer-events:none
+}
 .editPane.zoom-move #editor{cursor:grab}
 .editPane.zoom-move #editor:active{cursor:grabbing}
 .editPane.zoom-edit .head{
@@ -89,7 +93,7 @@
 .editPane.zoom-edit.zoom-move #editTools:after{content:"移动";font-size:13px}
 .editPane.zoom-edit.zoom-move #editTools svg{display:none}
 .editPane.zoom-edit .sliders{
-  --fineRow:min(var(--regularRow),var(--fringeRow,47px));
+  --fineRow:min(var(--regularRow),var(--overviewRow,47px));
   position:absolute;z-index:1;bottom:var(--zb);left:var(--zl);right:var(--zr);
   display:grid;align-content:center;margin:0 auto;padding:0;
   min-height:0;max-width:490px;pointer-events:none;background:transparent;
@@ -100,6 +104,8 @@
   background:linear-gradient(to top,#150b1047,#150b1026 67%,transparent)
 }
 .editPane.zoom-edit.fine-top .sliders{top:calc(var(--zt) + 86px);bottom:auto}
+.editPane.zoom-edit .sliders[data-side-grip]{right:calc(var(--zr) + 34px)}
+.editPane.zoom-edit.fine-top .sliders[data-side-grip]{top:calc(var(--zt) + 54px)}
 .editPane.zoom-edit.fine-top .sliders::before{
   inset:calc(-1 * var(--zt) - 86px) calc(-1 * var(--zr)) -46px calc(-1 * var(--zl));
   background:linear-gradient(to bottom,#150b1033,#150b102e 66%,transparent)
@@ -269,6 +275,10 @@
   border-radius:8px
 }
 #editFineMove[data-moved]::before{width:33px;border-inline:3px solid #f0c3ae}
+.editPane.zoom-edit.fine-open:not(.groups-open):not(.tools-open) #editFineMove[data-side]{
+  width:34px;height:76px
+}
+#editFineMove[data-side]::before{flex-shrink:0;transform:rotate(90deg)}
 #editFineMove:active{cursor:grabbing}
 #editFineMove:active::before{background:#fff;width:46px}
 .zoom-edit.canvas-touch #editFineMove,.zoom-edit:has(.hold.on) #editFineMove{pointer-events:none;opacity:0}
